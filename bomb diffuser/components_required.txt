@@ -11,9 +11,14 @@ COMPONENTS REQUIRED - 4-WIRE NODEMCU BOMB DIFFUSER
 - 1x Momentary Tactile Push-Button (panel-mount)
 
 2. Jumper Wires
-- 8x Female-to-Male (F-M) Jumper Wires (for W1-W4 and GND lid sockets)
-- 4x Male-to-Male (M-M) Jumper Wires (4 bright colors for top W1-W4 loops)
-- ~6x Male-to-Male / Female-to-Male Jumper Wires (for internal button, buzzer, LED, and power connections)
+- 16x Female-to-Male (F-M) Jumper Wires
+     * 8x for W1-W4 and GND lid sockets
+     * 2x for panel-mounted START push-button (D7 and GND)
+     * 2x for lid-mounted passive piezo buzzer (D8 and GND)
+     * 4x for panel-mounted Red and Green LEDs (+ and - leads)
+- 7x Male-to-Male (M-M) Jumper Wires
+     * 4x bright colors for top ejectable W1-W4 loops
+     * 3x for internal breadboard rails (GND rail, 3V3 rail, VIN)
 
 3. Power Supply & Switch
 - 1x 5V DC Power Adapter (1A-2A regulated 5V output)
