@@ -13,10 +13,13 @@
  *   f -> D0 (GPIO16)
  *   g -> D8 (GPIO15)   [Onboard 10k pulldown + cathode-to-GND keeps D8 LOW at boot]
  *
- * Controls & Status LED:
+ * Controls, Status LED & Power:
  *   Roll Button  -> D3 (GPIO0) <-> GND  [INPUT_PULLUP; do not hold while booting]
  *   Lucky-6 LED  -> 3V3 -> 220 Ohm -> LED (+) -> LED (-) -> D4 (GPIO2) [Active LOW]
  *                   (Blinks during roll animation and stays ON when 6 lands)
+ *   Power (5V)   -> 5V Adapter (+) -> Rear ON/OFF Switch -> NodeMCU VIN
+ *                   5V Adapter (-) -> NodeMCU GND
+ *                   (Turn rear switch OFF and disconnect 5V adapter before USB flashing!)
  *
  * 6-Probability Logic:
  *   Standard dice gives 6 a 1/6 (~16.7%) chance.
