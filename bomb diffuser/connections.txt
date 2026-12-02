@@ -29,19 +29,20 @@ flush sockets on the lid, bridged on top by 1 removable Male-to-Male (M-M) wire:
 - Green LED (DEACTIVATED - Active LOW, boot-safe):
     NodeMCU 3V3 -> 220 Ohm Resistor -> Green LED (+) -> Green LED (-) -> NodeMCU D4 (GPIO2)
 
-5. HIDDEN LITHIUM-ION BATTERY, TP4056, REAR SWITCH & 5V BOOST
--------------------------------------------------------------
-- 18650 Battery (+) -> TP4056 B+
-- 18650 Battery (-) -> TP4056 B-
-- TP4056 OUT+       -> Rear Master Power Switch (Pin 1)
-- Rear Switch (Pin 2)-> 5V Boost IN+
-- TP4056 OUT-       -> 5V Boost IN-
-- (Boost takes 3.0V-4.2V DC IN and gives steady 5.0V DC OUT; if adjustable, verify 5.0V first)
-- 5V Boost OUT+     -> NodeMCU VIN
-- 5V Boost OUT-     -> NodeMCU GND
+5. DIRECT 5V ADAPTER & REAR POWER SWITCH
+---------------------------------------
+- 5V Adapter (+)      -> Rear Master ON/OFF Switch (Pin 1)
+- Rear Switch (Pin 2) -> NodeMCU VIN
+- 5V Adapter (-)      -> NodeMCU GND
+
+  (Alternative: plug a 5V USB adapter directly into the NodeMCU Micro-USB port.)
 
 6. IMPORTANT NOTES
 ------------------
 - Keep D3 (GPIO0) unused and never wire a grounded pull-wire directly to D4 (GPIO2),
   or the NodeMCU will not boot.
-- Always flip the Rear Master Power Switch OFF before plugging NodeMCU into PC USB.
+- Always turn the Rear Master Power Switch OFF (and unplug the 5V adapter from VIN)
+  before plugging the NodeMCU into a computer via USB to upload code.
+- Board compatibility: NodeMCU ESP8266 (used here), ESP32, or Arduino Nano/Uno work directly.
+  ESP-01 only exposes 2 normal GPIOs (GPIO0, GPIO2) + TX/RX (4 max, 3.3V-only, boot-sensitive)
+  and cannot drive this 8-pin build without an external I/O expander (e.g., PCF8574).

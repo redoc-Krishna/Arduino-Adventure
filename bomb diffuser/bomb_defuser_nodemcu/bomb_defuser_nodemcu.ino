@@ -23,11 +23,10 @@
  *     Green LED: NodeMCU 3V3 -> 220 ohm resistor -> Green LED (+) -> LED (-) -> D4 (GPIO2)
  *                (Wired Active LOW so D4 stays pulled HIGH and boots reliably!)
  *
- *   Hidden Lithium-Ion Power (18650 + TP4056 w/ protection + Rear Switch + 5V Boost):
- *     TP4056 OUT+ -> Rear Master Power Switch -> 5V Boost IN+ -> 5V OUT (+) -> NodeMCU VIN
- *     TP4056 OUT- -> 5V Boost IN- -> 5V OUT (-) -> NodeMCU GND
- *     (Keep battery hidden inside box with only TP4056 USB charge port & rear switch exposed.
- *      Turn rear master switch OFF before plugging NodeMCU into PC USB to upload code.)
+ *   Direct 5V Adapter Power + Rear Master Switch:
+ *     5V Adapter (+) -> Rear Master ON/OFF Switch -> NodeMCU VIN
+ *     5V Adapter (-) -> NodeMCU GND
+ *     (Turn rear switch OFF and disconnect 5V adapter before PC USB flashing!)
  *
  * IMPORTANT ESP8266 BOOT NOTE:
  *   Never connect grounded wires directly to D3 (GPIO0) or D4 (GPIO2).
