@@ -9,7 +9,7 @@ COMPONENTS REQUIRED - 4-WIRE NODEMCU BOMB DIFFUSER
 - 1x Green LED (5mm)
 - 2x 220 Ohm Resistors (1/4W)
 - 1x Momentary Tactile Push-Button (panel-mount)
-- 1x Micro-USB Data Cable (for uploading code)
+- 1x Micro-USB Data Cable (only needed for uploading code; optional afterwards)
 
 2. Jumper Wires
 - 8x Female-to-Male (F-M) Jumper Wires (for W1-W4 and GND lid sockets)
@@ -20,8 +20,8 @@ COMPONENTS REQUIRED - 4-WIRE NODEMCU BOMB DIFFUSER
 - 1x 18650 Lithium-Ion Battery (3.7V)
 - 1x Single-Cell 18650 Battery Holder
 - 1x TP4056 Charging Module (6-pin version with DW01 protection)
-- 1x 5V DC-DC Boost Converter (MT3608 or fixed 5V step-up)
-- 1x SPDT Toggle or Slide Switch (rear master power switch)
+- 1x 5V DC-DC Boost Converter (Input: 3.0V-4.2V from battery -> Output: 5V DC)
+- 1x Simple ON/OFF Switch (2-pin SPST switch for the rear master power cutoff)
 
 4. Enclosure & Mounting
 - 1x Project Box / Enclosure

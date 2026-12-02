@@ -1,0 +1,12 @@
+COMPONENTS REQUIRED - DIGITAL DICE (NODEMCU ESP8266)
+=====================================================
+
+1. Electronics & Display
+- 1x NodeMCU ESP8266 Board (ESP-12E)
+- 1x 1-Digit Common-Cathode 7-Segment LED Display (5161AS)
+- 1x Green LED (5mm) - Lucky-6 / Roll Indicator LED
+- 8x 220 Ohm Resistors (1/4W) - 7 for segments a-g + 1 for Lucky-6 LED
+- 1x Momentary Tactile Push-Button (Roll button)
+- 1x Solderless Breadboard
+- ~12x Male-to-Male Jumper Wires
+- 1x Micro-USB Data Cable (power & programming)

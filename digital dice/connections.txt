@@ -1,0 +1,30 @@
+CONNECTIONS - DIGITAL DICE (NODEMCU ESP8266)
+=============================================
+
+1. 1-DIGIT COMMON-CATHODE 7-SEGMENT DISPLAY (5161AS)
+----------------------------------------------------
+Connect the display's Common Cathode (middle top/bottom COM pins) to NodeMCU GND.
+Connect each segment pin through its own 220 Ohm resistor:
+
+- Segment a -> 220 Ohm -> NodeMCU D1 (GPIO5)
+- Segment b -> 220 Ohm -> NodeMCU D2 (GPIO4)
+- Segment c -> 220 Ohm -> NodeMCU D5 (GPIO14)
+- Segment d -> 220 Ohm -> NodeMCU D6 (GPIO12)
+- Segment e -> 220 Ohm -> NodeMCU D7 (GPIO13)
+- Segment f -> 220 Ohm -> NodeMCU D0 (GPIO16)
+- Segment g -> 220 Ohm -> NodeMCU D8 (GPIO15)
+
+2. ROLL PUSH-BUTTON
+-------------------
+- Button Pin 1 -> NodeMCU D3 (GPIO0)
+- Button Pin 2 -> NodeMCU GND
+
+3. LUCKY-6 / ROLL INDICATOR LED (Boot-safe Active LOW)
+------------------------------------------------------
+- NodeMCU 3V3 -> 220 Ohm Resistor -> LED (+) -> LED (-) -> NodeMCU D4 (GPIO2)
+
+4. IMPORTANT NOTES
+------------------
+- Use a Common-Cathode display (COM to GND) so D8 stays LOW and boots cleanly.
+- Do not hold down the Roll button on D3 while powering on or uploading code.
+- Serial Monitor (115200 baud) prints each roll (1-6) and the 10-roll cycle count.

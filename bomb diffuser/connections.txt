@@ -36,7 +36,7 @@ flush sockets on the lid, bridged on top by 1 removable Male-to-Male (M-M) wire:
 - TP4056 OUT+       -> Rear Master Power Switch (Pin 1)
 - Rear Switch (Pin 2)-> 5V Boost IN+
 - TP4056 OUT-       -> 5V Boost IN-
-- (Adjust MT3608 5V Boost output to exactly 5.0V with a multimeter BEFORE connecting below!)
+- (Boost takes 3.0V-4.2V DC IN and gives steady 5.0V DC OUT; if adjustable, verify 5.0V first)
 - 5V Boost OUT+     -> NodeMCU VIN
 - 5V Boost OUT-     -> NodeMCU GND
 
