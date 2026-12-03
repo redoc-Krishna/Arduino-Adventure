@@ -1,51 +1,40 @@
-CONNECTIONS - 4-WIRE NODEMCU BOMB DIFFUSER
-==========================================
+CONNECTIONS - 4-WIRE NODEMCU BOMB DIFFUSER (MINIMIZED)
+======================================================
 
-1. 4 TOP-EJECTABLE WIRES (W1 - W4)
-----------------------------------
-Each wire uses 2 Female-to-Male (F-M) risers going up to two separate
-flush sockets on the lid, bridged on top by 1 removable Male-to-Male (M-M) wire:
-
-- Wire 1 (W1): NodeMCU D1 (GPIO5)  -> F-M riser -> Lid Socket W1 -> [M-M Loop] -> Lid GND Socket -> F-M riser -> GND
-- Wire 2 (W2): NodeMCU D2 (GPIO4)  -> F-M riser -> Lid Socket W2 -> [M-M Loop] -> Lid GND Socket -> F-M riser -> GND
-- Wire 3 (W3): NodeMCU D5 (GPIO14) -> F-M riser -> Lid Socket W3 -> [M-M Loop] -> Lid GND Socket -> F-M riser -> GND
-- Wire 4 (W4): NodeMCU D6 (GPIO12) -> F-M riser -> Lid Socket W4 -> [M-M Loop] -> Lid GND Socket -> F-M riser -> GND
-
-2. MOMENTARY START PUSH-BUTTON
-------------------------------
-- Button Pin 1 -> NodeMCU D7 (GPIO13)
-- Button Pin 2 -> NodeMCU GND
-
-3. PASSIVE PIEZO BUZZER (Mount under lid vent holes)
+1. 4 TOP-EJECTABLE WIRES (W1 - W4) -> 8x F-M + 4x M-M
 ----------------------------------------------------
-- Buzzer (+) -> NodeMCU D8 (GPIO15)
-- Buzzer (-) -> NodeMCU GND
+Each wire uses 2 F-M risers to two separate lid sockets, bridged on top by 1 M-M wire:
+(Tip: joining the 4 top GND sockets onto 1 wire inside the lid cuts 8x F-M down to 5x F-M.)
 
-4. STATUS LEDS (2 LEDs ONLY)
-----------------------------
-- Red LED (ACTIVE - Active HIGH):
-    NodeMCU D0 (GPIO16) -> 220 Ohm Resistor -> Red LED (+) -> Red LED (-) -> NodeMCU GND
+- Wire 1 (W1): D1 (GPIO5)  -> F-M -> Lid W1 -> [M-M Loop] -> Lid GND -> F-M -> GND rail
+- Wire 2 (W2): D2 (GPIO4)  -> F-M -> Lid W2 -> [M-M Loop] -> Lid GND -> F-M -> GND rail
+- Wire 3 (W3): D5 (GPIO14) -> F-M -> Lid W3 -> [M-M Loop] -> Lid GND -> F-M -> GND rail
+- Wire 4 (W4): D6 (GPIO12) -> F-M -> Lid W4 -> [M-M Loop] -> Lid GND -> F-M -> GND rail
 
-- Green LED (DEACTIVATED - Active LOW, boot-safe):
-    NodeMCU 3V3 -> 220 Ohm Resistor -> Green LED (+) -> Green LED (-) -> NodeMCU D4 (GPIO2)
+2. PANEL START BUTTON -> 2x F-M
+-------------------------------
+- Button Pin 1 -> NodeMCU D7 (GPIO13)
+- Button Pin 2 -> Breadboard GND rail
+
+3. BREADBOARD-MOUNTED BUZZER & LEDS -> 0 F-M WIRES
+--------------------------------------------------
+Plug directly onto the internal breadboard aligned beneath case holes:
+- Passive Buzzer (+): NodeMCU D8 (GPIO15) row | (-): 1x M-M -> GND rail
+- Red LED (ACTIVE):   NodeMCU D0 (GPIO16) -> 220 Ohm -> Red (+) -> Red (-) -> GND rail
+- Green LED (DEACT):  Adjacent 3V3 pin -> 220 Ohm -> Green (+) -> Green (-) -> D4 (GPIO2)
+
+4. INTERNAL BREADBOARD GROUND -> 1x M-M
+---------------------------------------
+- NodeMCU GND -> 1x M-M -> Breadboard (-) GND rail
 
 5. DIRECT 5V ADAPTER & REAR POWER SWITCH
----------------------------------------
-- 5V Adapter (+)      -> Rear Master ON/OFF Switch (Pin 1)
-- Rear Switch (Pin 2) -> NodeMCU VIN
-- 5V Adapter (-)      -> NodeMCU GND
-
-  (Alternative: plug a 5V USB adapter directly into the NodeMCU Micro-USB port.)
+----------------------------------------
+- 5V Adapter (+) -> Rear ON/OFF Switch -> NodeMCU VIN
+- 5V Adapter (-) -> Breadboard (-) GND rail
 
 6. IMPORTANT NOTES
 ------------------
-- Keep D3 (GPIO0) unused and never wire a grounded pull-wire directly to D4 (GPIO2),
-  or the NodeMCU will not boot.
-- Always turn the Rear Master Power Switch OFF (and unplug the 5V adapter from VIN)
-  before plugging the NodeMCU into a computer via USB to upload code.
-- Compatible ESP boards: NodeMCU ESP8266 (used here), Wemos D1 Mini (ESP8266),
-  or ESP32 / ESP32-S3 / ESP32-C3 DevKit (extra GPIOs for future add-ons).
-- ESP-01 / ESP-01S limits: only 2 normal GPIOs (GPIO0, GPIO2) — or up to 4 max if
-  repurposing TX (GPIO1) and RX (GPIO3) — plus 3.3V-only power and strict boot rules
-  (GPIO0/GPIO2 cannot be pulled LOW at startup). Cannot drive this 8-pin build directly
-  without an I2C I/O expander (e.g., PCF8574).
+- Keep D3 (GPIO0) unused and never wire a grounded pull-wire to D4 (GPIO2).
+- Turn the Rear ON/OFF Switch OFF (and unplug 5V from VIN) before USB flashing.
+- Compatible ESP boards: NodeMCU ESP8266 (used here), Wemos D1 Mini, or ESP32 DevKit.
+  ESP-01 only exposes 2-4 GPIOs (3.3V-only, boot-sensitive) and needs an I/O expander.

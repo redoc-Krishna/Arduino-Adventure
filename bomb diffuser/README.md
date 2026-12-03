@@ -52,14 +52,14 @@ flowchart TD
 | **Wire 3 (`W3`)** | `D5` (`GPIO14`) | `D5` → F–M riser → Top `W3` socket → `M–M` loop → Top `GND` socket → F–M riser → `GND` |
 | **Wire 4 (`W4`)** | `D6` (`GPIO12`) | `D6` → F–M riser → Top `W4` socket → `M–M` loop → Top `GND` socket → F–M riser → `GND` |
 | **`START` Push-Button** | `D7` (`GPIO13`) | `D7` ↔ Push-Button ↔ `GND` (`INPUT_PULLUP`) |
-| **Passive Buzzer** | `D8` (`GPIO15`) | `(+)` → `D8`, `(-)` → `GND` (mount under drilled lid vent holes) |
-| **Red `ACTIVE` LED** | `D0` (`GPIO16`) | `D0` → `220 Ω` → LED `(+)` → LED `(-)` → `GND` (Active `HIGH`) |
-| **Green `DEACTIVATED` LED** | `D4` (`GPIO2`) | `3V3` → `220 Ω` → LED `(+)` → LED `(-)` → `D4` (Active `LOW`, boot-safe) |
+| **Passive Buzzer** | `D8` (`GPIO15`) | `(+)` on `D8`, `(-)` to `GND` rail (seated on breadboard under lid vents) |
+| **Red `ACTIVE` LED** | `D0` (`GPIO16`) | `D0` → `220 Ω` → LED `(+)` → `GND` rail (on breadboard behind front hole) |
+| **Green `DEACTIVATED` LED** | `D4` (`GPIO2`) | Adjacent `3V3` → `220 Ω` → LED `(+)` → `D4` (Active `LOW`, boot-safe) |
 | **5V Power + Cutoff** | `VIN` / `GND` | `5V Adapter (+)` → Rear `ON/OFF` Switch → `VIN`; `5V Adapter (-)` → `GND` |
 
-### Jumper Wire Summary
-- **16× Female-to-Male (`F–M`):** `8×` for `W1–W4` and `GND` lid sockets, `2×` for `START` button, `2×` for lid-mounted buzzer, `4×` for Red & Green LEDs.
-- **7× Male-to-Male (`M–M`):** `4×` colored loops on top (`W1–W4`), `3×` internal breadboard rails (`GND`, `3V3`, `VIN`).
+### Jumper Wire Summary (Minimized)
+- **10× Female-to-Male (`F–M`):** `8×` for `W1–W4` and `GND` lid sockets *(or `5×` if the 4 top `GND` sockets share 1 riser)*, `2×` for the panel `START` button (`D7` and `GND`).
+- **6× Male-to-Male (`M–M`):** `4×` colored loops on top (`W1–W4`), `2×` internal `GND` rail hops (`NodeMCU GND` & `Buzzer (-)`). *(Mounting the buzzer and LEDs straight onto the internal breadboard behind case holes saves 6 F–M wires.)*
 
 ---
 
