@@ -40,10 +40,13 @@ flowchart TD
 - Sketch: [`bomb_defuser_nodemcu/bomb_defuser_nodemcu.ino`](bomb_defuser_nodemcu/bomb_defuser_nodemcu.ino)
 - Parts List: [`components_required.txt`](components_required.txt)
 - Wiring Guide: [`connections.txt`](connections.txt)
+- Circuit Diagram: [`bomb_diffuser_circuit.png`](bomb_diffuser_circuit.png)
 
 ---
 
 ## Pinout & Connections
+
+![Bomb Diffuser Circuit Diagram](bomb_diffuser_circuit.png)
 
 | Component | NodeMCU Pin | Connection Details |
 | :--- | :--- | :--- |
