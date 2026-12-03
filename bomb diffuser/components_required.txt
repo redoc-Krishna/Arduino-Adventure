@@ -1,29 +1,26 @@
-COMPONENTS REQUIRED - 4-WIRE NODEMCU BOMB DIFFUSER
-====================================================
+COMPONENTS REQUIRED - 4-WIRE NODEMCU BOMB DIFFUSER (MINIMIZED)
+================================================================
 
 1. Electronics & Indicators
 - 1x NodeMCU ESP8266 Board (ESP-12E)
 - 1x Solderless Breadboard
-- 1x Passive Piezo Buzzer (3.3V / 5V)
-- 1x Red LED (5mm)
-- 1x Green LED (5mm)
+- 1x Passive Piezo Buzzer (mounted on breadboard under lid vent holes)
+- 1x Red LED + 1x Green LED (5mm, mounted on breadboard aligned to case holes)
 - 2x 220 Ohm Resistors (1/4W)
-- 1x Momentary Tactile Push-Button (panel-mount)
+- 1x Momentary Push-Button (panel-mount START button)
 
-2. Jumper Wires
-- 16x Female-to-Male (F-M) Jumper Wires
-     * 8x for W1-W4 and GND lid sockets
+2. Jumper Wires (Minimized: 16 total instead of 23)
+- 10x Female-to-Male (F-M) Jumper Wires
+     * 8x for W1-W4 and GND lid sockets (drops to 5x if 4 GND sockets share 1 riser)
      * 2x for panel-mounted START push-button (D7 and GND)
-     * 2x for lid-mounted passive piezo buzzer (D8 and GND)
-     * 4x for panel-mounted Red and Green LEDs (+ and - leads)
-- 7x Male-to-Male (M-M) Jumper Wires
+- 6x Male-to-Male (M-M) Jumper Wires
      * 4x bright colors for top ejectable W1-W4 loops
-     * 3x for internal breadboard rails (GND rail, 3V3 rail, VIN)
+     * 2x for internal breadboard GND hops (NodeMCU GND -> rail, Buzzer -> rail)
 
 3. Power Supply & Switch
 - 1x 5V DC Power Adapter (1A-2A regulated 5V output)
-- 1x Simple ON/OFF Switch (2-pin SPST switch for the rear master power cutoff)
+- 1x Simple ON/OFF Switch (2-pin SPST rear master power cutoff)
 
 4. Enclosure & Mounting
-- 1x Project Box / Enclosure
-- Hot glue / double-sided tape / heat-shrink tubing or electrical tape
+- 1x Project Box / Enclosure (with drilled buzzer vent and 2 LED holes)
+- Hot glue / double-sided tape
