@@ -13,10 +13,8 @@
  *   f -> D0 (GPIO16)
  *   g -> D8 (GPIO15)   [Onboard 10k pulldown + cathode-to-GND keeps D8 LOW at boot]
  *
- * Controls, Status LED & Power:
+ * Controls & Power:
  *   Roll Button  -> D3 (GPIO0) <-> GND  [INPUT_PULLUP; do not hold while booting]
- *   Lucky-6 LED  -> 3V3 -> 220 Ohm -> LED (+) -> LED (-) -> D4 (GPIO2) [Active LOW]
- *                   (Blinks during roll animation and stays ON when 6 lands)
  *   Power (5V)   -> 5V Adapter (+) -> Rear ON/OFF Switch -> NodeMCU VIN
  *                   5V Adapter (-) -> NodeMCU GND
  *                   (Turn rear switch OFF and disconnect 5V adapter before USB flashing!)
@@ -42,7 +40,6 @@ const uint8_t SEG_PINS[7] = {
 };
 
 const uint8_t ROLL_BTN_PIN = 0;   // Momentary Roll Button -> D3 (GPIO0)
-const uint8_t LUCKY_LED_PIN = 2;  // Status / Lucky-6 LED -> D4 (GPIO2, Active LOW)
 
 const unsigned long BTN_DEBOUNCE_MS = 40UL;
 
@@ -74,9 +71,10 @@ void showDigit(uint8_t val) {
   }
 }
 
-void setLuckyLed(bool on) {
-  // Active LOW: 3V3 -> 220 Ohm -> LED (+) -> LED (-) -> D4
-  digitalWrite(LUCKY_LED_PIN, on ? LOW : HIGH);
+void clearDisplay() {
+  for (uint8_t s = 0; s < 7; s++) {
+    digitalWrite(SEG_PINS[s], LOW);
+  }
 }
 
 void ensureSeeded() {
@@ -158,21 +156,18 @@ void playRollAnimation(uint8_t finalValue) {
     prevFace = fakeFace;
 
     showDigit(fakeFace);
-    setLuckyLed(i % 2 == 0);
     delay(stepDelays[i]);
   }
 
   showDigit(finalValue);
 
   if (finalValue == 6) {
-    for (uint8_t b = 0; b < 3; b++) {
-      setLuckyLed(false);
-      delay(90);
-      setLuckyLed(true);
-      delay(90);
+    for (uint8_t b = 0; b < 2; b++) {
+      delay(110);
+      clearDisplay();
+      delay(80);
+      showDigit(6);
     }
-  } else {
-    setLuckyLed(false);
   }
 }
 
@@ -182,12 +177,10 @@ void setup() {
 
   for (uint8_t s = 0; s < 7; s++) {
     pinMode(SEG_PINS[s], OUTPUT);
-    digitalWrite(SEG_PINS[s], LOW);
   }
+  clearDisplay();
 
   pinMode(ROLL_BTN_PIN, INPUT_PULLUP);
-  pinMode(LUCKY_LED_PIN, OUTPUT);
-  setLuckyLed(false);
 
   showDigit(0);  // Show '-' until first button press
   Serial.println("\n--- DIGITAL DICE READY (6 appears every 10 rolls) ---");
