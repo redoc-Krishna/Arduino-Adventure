@@ -2,6 +2,8 @@
 
 A push-button digital dice built on **NodeMCU ESP8266** inside a closed enclosure with a **1-digit Common-Cathode 7-segment display (`5161AS`)**, a **Green `Lucky-6` LED**, and direct 5V adapter power. Unlike standard `1/6` odds, a shuffled 10-roll bag guarantees **`6` appears once in every 10 rolls** at an unpredictable turn.
 
+![Digital Dice Prototype](digital_dice_concept.jpg)
+
 ---
 
 ## How It Works
@@ -33,10 +35,14 @@ flowchart TD
 - Sketch: [`digital_dice_nodemcu/digital_dice_nodemcu.ino`](digital_dice_nodemcu/digital_dice_nodemcu.ino)
 - Parts List: [`components_required.txt`](components_required.txt)
 - Wiring Guide: [`connections.txt`](connections.txt)
+- Prototype Image: [`digital_dice_concept.jpg`](digital_dice_concept.jpg)
+- Circuit Diagram: [`digital_dice_circuit.png`](digital_dice_circuit.png)
 
 ---
 
 ## Pinout & Connections
+
+![Digital Dice Circuit Diagram](digital_dice_circuit.png)
 
 | Component | NodeMCU Pin | Connection Details |
 | :--- | :--- | :--- |
