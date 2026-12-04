@@ -6,6 +6,10 @@ An ESP8266 port of the timed Buzz Wire skill game ([reference video](https://www
 - Sketch: [`buzz_wire_nodemcu/buzz_wire_nodemcu.ino`](buzz_wire_nodemcu/buzz_wire_nodemcu.ino)
 - Parts List: [`components_required.txt`](components_required.txt)
 - Wiring Guide: [`connections.txt`](connections.txt)
+- Circuit Diagram: [`buzz_wire_circuit.png`](buzz_wire_circuit.png)
+
+## Circuit Diagram
+![Buzz Wire Circuit Diagram](buzz_wire_circuit.png)
 
 ## How to Play
 1. Touch the **START pad** (`D1`) with the grounded wire-loop wand to start the timer.
