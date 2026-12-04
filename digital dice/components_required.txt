@@ -3,22 +3,15 @@ COMPONENTS REQUIRED - DIGITAL DICE (NODEMCU ESP8266)
 
 1. Electronics & Display
 - 1x NodeMCU ESP8266 Board (ESP-12E)
-- 1x Half-Size (400-point) Solderless Breadboard (provides power rails and rows for 7 segment resistors)
+- 1x Half-Size (400-pt) Breadboard (or 6x8 cm Zero PCB + 2x 15-pin female headers)
 - 1x 1-Digit Common-Cathode 7-Segment LED Display (5161AS)
-- 7x 220 Ohm Resistors (1/4W) - 1 for each segment a-g
-- 1x Momentary Tactile Push-Button (panel-mount ROLL button)
+- 7x 220 Ohm Resistors (1/4W, 1 per segment a-g)
+- 1x Momentary Push-Button (ROLL button on D3)
 
-2. Jumper Wires
-- 10x Female-to-Male (F-M) Jumper Wires
-     * 8x for panel-mounted 7-Segment Display (segments a-g + COM to GND)
-     * 2x for panel-mounted ROLL Push-Button (D3 and GND)
-- 4x Male-to-Male (M-M) Jumper Wires
-     * For internal breadboard routing (GND rail, VIN distribution, and pin hops)
+2. Jumper Wires (Breadboard Build: 14 total)
+- 10x F-M: 8x for 5161AS (a-g + COM) + 2x for ROLL button (D3 + GND)
+- 4x M-M: internal GND rail, VIN distribution, and hops
 
-3. Power Supply & Switch
-- 1x 5V DC Power Adapter (1A-2A regulated 5V output)
-- 1x Simple ON/OFF Switch (2-pin SPST switch for the rear master power cutoff)
-
-4. Enclosure & Mounting
-- 1x Compact Slim Project Box / Enclosure (sized for NodeMCU + half-size (400-point) breadboard)
-- Hot glue / double-sided tape / heat-shrink tubing or electrical tape
+3. Power & Enclosure
+- 1x Regulated 5V DC Adapter (1A-2A) + 1x 2-pin SPST ON/OFF Switch
+- 1x Compact Slim Enclosure + hot glue / double-sided tape / heat-shrink tubing

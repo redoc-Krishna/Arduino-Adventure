@@ -1,70 +1,33 @@
 # Digital Dice (NodeMCU ESP8266 — 1-in-10 Lucky Six)
 
-A push-button digital dice built on **NodeMCU ESP8266** inside a **compact slim enclosure** (half-size 400-point breadboard) with a **1-digit Common-Cathode 7-segment display (`5161AS`)**, a **`ROLL` push-button**, and direct 5V adapter power. Unlike standard `1/6` odds, a shuffled 10-roll bag guarantees **`6` appears once in every 10 rolls** at an unpredictable turn.
+A push-button digital dice on **NodeMCU ESP8266** with a **Common-Cathode 7-segment display (`5161AS`)**, **`ROLL` button (`D3`)**, and 5V adapter power. A Fisher-Yates shuffled 10-roll bag guarantees **`6` appears once every 10 rolls** at a random turn. Available in both **Breadboard** and **Zero PCB** builds.
 
 ![Digital Dice Prototype](digital_dice_concept.jpg)
 
----
-
 ## How It Works
-
-1. Flip the **rear ON/OFF switch** ON—the 7-segment display shows `-` until the first roll.
-2. Press the **`ROLL`** push-button (`D3`):
-   - The display cycles rapidly through animated faces (`1–6`).
-   - It pulls the next outcome from a Fisher-Yates shuffled 10-roll array (`rollBag[10]` containing **one `6`** and **nine random numbers `1–5`**).
-3. The final result appears on the 7-segment display—when **`6`** lands, the `6` briefly blinks twice before holding steady; values **`1–5`** stay steady immediately.
-4. *(Optional)* Set `#define USE_EXACT_10_CYCLE false` in the sketch to switch from the guaranteed 10-roll cycle to independent `10%` probability per roll.
-
-```mermaid
-flowchart TD
-    A[Rear Switch ON - Display '-'] --> B{ROLL Button D3 Pressed?}
-    B -- Yes --> C[Take Next Slot from 10-Roll Shuffled Bag<br/>1x '6' + 9x Random '1-5']
-    C --> D[Cycle Animated Faces 1-6]
-    D --> E{Result == 6?}
-    E -- Yes --> F[Blink '6' Twice & Hold on 5161AS Display]
-    E -- No --> G[Show Digit 1-5 on 5161AS Display]
-    F --> B
-    G --> B
-```
-
----
+1. Power ON—display shows `-`.
+2. Press **`ROLL`** (`D3`): cycles faces (`1–6`), draws from `rollBag[10]` (one `6` + nine random `1–5`), and blinks twice if `6` lands.
+3. Set `#define USE_EXACT_10_CYCLE false` for independent `10%` per-roll odds.
 
 ## Project Files
-
 - Sketch: [`digital_dice_nodemcu/digital_dice_nodemcu.ino`](digital_dice_nodemcu/digital_dice_nodemcu.ino)
 - Parts List: [`components_required.txt`](components_required.txt)
-- Wiring Guide: [`connections.txt`](connections.txt)
-- Prototype Image: [`digital_dice_concept.jpg`](digital_dice_concept.jpg)
-- Circuit Diagram: [`digital_dice_circuit.png`](digital_dice_circuit.png)
+- Breadboard Wiring & Diagram: [`connections.txt`](connections.txt) · [`digital_dice_circuit.png`](digital_dice_circuit.png)
+- Zero PCB Layout & Diagram: [`zero_pcb_layout.txt`](zero_pcb_layout.txt) · [`digital_dice_zero_pcb_circuit.png`](digital_dice_zero_pcb_circuit.png)
 
----
-
-## Pinout & Connections
-
+## Pinout Summary
 ![Digital Dice Circuit Diagram](digital_dice_circuit.png)
 
-| Component | NodeMCU Pin | Connection Details |
+| Component | NodeMCU Pin | Connection |
 | :--- | :--- | :--- |
-| **Segment `a`** | `D1` (`GPIO5`) | `D1` → `220 Ω` → Display pin `a` |
-| **Segment `b`** | `D2` (`GPIO4`) | `D2` → `220 Ω` → Display pin `b` |
-| **Segment `c`** | `D5` (`GPIO14`) | `D5` → `220 Ω` → Display pin `c` |
-| **Segment `d`** | `D6` (`GPIO12`) | `D6` → `220 Ω` → Display pin `d` |
-| **Segment `e`** | `D7` (`GPIO13`) | `D7` → `220 Ω` → Display pin `e` |
-| **Segment `f`** | `D0` (`GPIO16`) | `D0` → `220 Ω` → Display pin `f` |
-| **Segment `g`** | `D8` (`GPIO15`) | `D8` → `220 Ω` → Display pin `g` |
-| **Display `COM`** | `GND` | Common-Cathode (`5161AS`) middle pins → `GND` |
-| **`ROLL` Button** | `D3` (`GPIO0`) | `D3` ↔ Push-Button ↔ `GND` (`INPUT_PULLUP`; release on boot) |
-| **5V Power + Cutoff** | `VIN` / `GND` | `5V Adapter (+)` → Rear `ON/OFF` Switch → `VIN`; `5V Adapter (-)` → `GND` |
+| **Segments `a–g`** | `D1, D2, D5, D6, D7, D0, D8` | Each via `220 Ω` → `5161AS` segment (`GPIO5, 4, 14, 12, 13, 16, 15`) |
+| **Display `COM`** | `GND` | `5161AS` Common-Cathode pin `3` or `8` → `GND` |
+| **`ROLL` Button** | `D3` (`GPIO0`) | `D3` ↔ Button ↔ `GND` (`INPUT_PULLUP`; release on boot) |
+| **5V Power** | `VIN` / `GND` | `5V (+)` → Rear `ON/OFF` Switch → `VIN`; `5V (-)` → `GND` |
 
-### Jumper Wire & Build Summary
-- **10× Female-to-Male (`F–M`):** `8×` for panel-mounted 7-segment display (`a–g` + `COM` to `GND`), `2×` for `ROLL` push-button (`D3` and `GND`).
-- **4× Male-to-Male (`M–M`):** internal breadboard routing (`GND` rail, `VIN` distribution, and pin hops).
-- **Compact Layout:** uses `7× 220 Ω` segment resistors on a half-size (400-point) breadboard inside a compact slim enclosure.
+## Zero PCB Build
+![Digital Dice Zero PCB Diagram](digital_dice_zero_pcb_circuit.png)
 
----
-
-## Uploading & Board Notes
-
-1. **Always turn the rear `ON/OFF` switch OFF** (and disconnect `5V` from `VIN`), and do **not** hold down the `ROLL` button on `D3` when powering on or flashing via USB.
-2. Open `digital_dice_nodemcu/digital_dice_nodemcu.ino` in Arduino IDE, select **NodeMCU 1.0 (ESP-12E Module)**, upload, and view roll cycle stats in the Serial Monitor at **`115200` baud**.
-3. **ESP-only board notes:** Use a **Common-Cathode (`5161AS`)** display so `D8` stays `LOW` at startup. Works on **NodeMCU ESP8266**, **Wemos D1 Mini (ESP8266)**, or **ESP32 DevKit**. **ESP-01** only exposes 2–4 GPIOs and cannot drive this 8-GPIO display + button build directly without an expander (`PCF8574` or `74HC595`).
+## Uploading & Board Compatibility
+- Turn the 5V switch **OFF** (disconnect `VIN`) and release the `D3` button before plugging USB (`115200` baud).
+- Built specifically for **ESP8266** (`NodeMCU 1.0 (ESP-12E)` or `Wemos D1 Mini` matching `GPIO5/4/14/12/13/16/15/0`). **ESP32** DevKit boards require GPIO remapping (`GPIO12`/`16`/`A0` differ), and **ESP-01** needs an I/O expander (`PCF8574`/`74HC595`).

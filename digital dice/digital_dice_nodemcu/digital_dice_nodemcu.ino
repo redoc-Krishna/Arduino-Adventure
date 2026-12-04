@@ -1,221 +1,90 @@
 /*
- * Digital Dice (1-6) with 1-in-10 Six Probability — NodeMCU ESP8266
- * ------------------------------------------------------------------
- * Display: 1-Digit Common-Cathode 7-Segment LED Display (e.g. 5161AS)
- *          (Common Cathode pins -> GND; each segment a..g via 220 Ohm resistor)
- *
- * Segment Pin Mapping (all boot-safe for Common-Cathode -> GND):
- *   a -> D1 (GPIO5)
- *   b -> D2 (GPIO4)
- *   c -> D5 (GPIO14)
- *   d -> D6 (GPIO12)
- *   e -> D7 (GPIO13)
- *   f -> D0 (GPIO16)
- *   g -> D8 (GPIO15)   [Onboard 10k pulldown + cathode-to-GND keeps D8 LOW at boot]
- *
- * Controls & Power:
- *   Roll Button  -> D3 (GPIO0) <-> GND  [INPUT_PULLUP; do not hold while booting]
- *   Power (5V)   -> 5V Adapter (+) -> Rear ON/OFF Switch -> NodeMCU VIN
- *                   5V Adapter (-) -> NodeMCU GND
- *                   (Turn rear switch OFF and disconnect 5V adapter before USB flashing!)
- *
- * 6-Probability Logic:
- *   Standard dice gives 6 a 1/6 (~16.7%) chance.
- *   Here, a shuffled 10-roll cycle guarantees '6' appears exactly once every 10
- *   rolls (1/10 = 10% occurrence) at a random position in each 10-roll batch.
- *   Set USE_EXACT_10_CYCLE to false if you prefer independent 10% per-roll odds.
+ * Digital Dice (1-6, 1-in-10 Lucky Six) — NodeMCU ESP8266
+ * 5161AS Common-Cathode 7-Segment (COM -> GND; 220 Ohm/segment):
+ *   a: D1(5), b: D2(4), c: D5(14), d: D6(12), e: D7(13), f: D0(16), g: D8(15)
+ * Roll Button: D3(0) <-> GND (release on boot) | Power: 5V -> Switch -> VIN | GND -> GND
+ * (Set USE_EXACT_10_CYCLE false for independent 10% per-roll odds.)
  */
 
 #define USE_EXACT_10_CYCLE true
 
-// Segment GPIO pins: {a, b, c, d, e, f, g}
-const uint8_t SEG_PINS[7] = {
-  5,   // a -> D1
-  4,   // b -> D2
-  14,  // c -> D5
-  12,  // d -> D6
-  13,  // e -> D7
-  16,  // f -> D0
-  15   // g -> D8
-};
+const uint8_t SEG_PINS[7] = {5, 4, 14, 12, 13, 16, 15}; // a..g -> D1,D2,D5,D6,D7,D0,D8
+const uint8_t ROLL_BTN_PIN = 0;                         // D3 (GPIO0)
+const uint8_t DIGIT_MASK[7] = {0x40, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D}; // '-', 1..6
 
-const uint8_t ROLL_BTN_PIN = 0;   // Momentary Roll Button -> D3 (GPIO0)
+uint8_t rollBag[10], bagIdx = 10;
+uint32_t totalRolls = 0, totalSixes = 0;
+unsigned long btnDownMs = 0;
+bool waitRelease = false, seeded = false;
 
-const unsigned long BTN_DEBOUNCE_MS = 40UL;
-
-// 7-segment patterns for {a, b, c, d, e, f, g} (Common Cathode: 1 = ON, 0 = OFF)
-// Index 0 = '-' (idle), 1..6 = dice faces 1..6
-const uint8_t DIGIT_PATTERNS[7][7] = {
-  {0, 0, 0, 0, 0, 0, 1},  // 0: '-' idle dash
-  {0, 1, 1, 0, 0, 0, 0},  // 1
-  {1, 1, 0, 1, 1, 0, 1},  // 2
-  {1, 1, 1, 1, 0, 0, 1},  // 3
-  {0, 1, 1, 0, 0, 1, 1},  // 4
-  {1, 0, 1, 1, 0, 1, 1},  // 5
-  {1, 0, 1, 1, 1, 1, 1}   // 6
-};
-
-uint8_t rollBag[10];
-uint8_t bagIndex = 10;
-uint32_t totalRolls = 0;
-uint32_t totalSixes = 0;
-
-unsigned long btnDownSince = 0;
-bool waitingBtnRelease = false;
-bool seeded = false;
-
-void showDigit(uint8_t val) {
-  if (val > 6) val = 0;
-  for (uint8_t s = 0; s < 7; s++) {
-    digitalWrite(SEG_PINS[s], DIGIT_PATTERNS[val][s] ? HIGH : LOW);
-  }
+void showMask(uint8_t mask) {
+  for (uint8_t s = 0; s < 7; s++) digitalWrite(SEG_PINS[s], (mask >> s) & 1);
 }
 
-void clearDisplay() {
-  for (uint8_t s = 0; s < 7; s++) {
-    digitalWrite(SEG_PINS[s], LOW);
-  }
-}
+void showDigit(uint8_t v) { showMask(DIGIT_MASK[v > 6 ? 0 : v]); }
 
-void ensureSeeded() {
-  if (!seeded) {
-    randomSeed(ESP.getCycleCount() ^ analogRead(A0) ^ micros());
-    seeded = true;
-  }
-}
-
-void refillBag() {
-  // Exactly one '6' and nine uniformly random values in 1..5
-  rollBag[0] = 6;
-  for (uint8_t i = 1; i < 10; i++) {
-    rollBag[i] = random(1, 6);  // 1..5
-  }
-
-  // Fisher-Yates shuffle so '6' lands on a random roll inside the 10-roll batch
-  for (int i = 9; i > 0; i--) {
-    int j = random(0, i + 1);
-    uint8_t tmp = rollBag[i];
-    rollBag[i] = rollBag[j];
-    rollBag[j] = tmp;
-  }
-  bagIndex = 0;
-}
-
-uint8_t nextDiceOutcome() {
-  ensureSeeded();
-
+uint8_t nextOutcome() {
+  if (!seeded) { randomSeed(ESP.getCycleCount() ^ analogRead(A0) ^ micros()); seeded = true; }
 #if USE_EXACT_10_CYCLE
-  if (bagIndex >= 10) {
-    refillBag();
+  if (bagIdx >= 10) {
+    rollBag[0] = 6;
+    for (uint8_t i = 1; i < 10; i++) rollBag[i] = random(1, 6);
+    for (int i = 9; i > 0; i--) { int j = random(i + 1); uint8_t t = rollBag[i]; rollBag[i] = rollBag[j]; rollBag[j] = t; }
+    bagIdx = 0;
   }
-  return rollBag[bagIndex++];
+  return rollBag[bagIdx++];
 #else
-  // Independent 1/10 (10%) probability per roll
-  if (random(0, 10) == 0) {
-    return 6;
-  }
-  return random(1, 6);
+  return (random(10) == 0) ? 6 : random(1, 6);
 #endif
 }
 
-bool checkButtonPressed() {
-  bool isDown = (digitalRead(ROLL_BTN_PIN) == LOW);
+bool rollPressed() {
+  bool down = !digitalRead(ROLL_BTN_PIN);
   unsigned long now = millis();
-
-  if (waitingBtnRelease) {
-    if (!isDown) {
-      waitingBtnRelease = false;
-      btnDownSince = 0;
-    }
-    return false;
-  }
-
-  if (isDown) {
-    if (btnDownSince == 0) {
-      btnDownSince = now;
-    } else if (now - btnDownSince >= BTN_DEBOUNCE_MS) {
-      waitingBtnRelease = true;
-      btnDownSince = 0;
-      return true;
-    }
-  } else {
-    btnDownSince = 0;
-  }
+  if (waitRelease) { if (!down) { waitRelease = false; btnDownMs = 0; } return false; }
+  if (down) {
+    if (!btnDownMs) btnDownMs = now ? now : 1;
+    else if (now - btnDownMs >= 40UL) { waitRelease = true; btnDownMs = 0; return true; }
+  } else btnDownMs = 0;
   return false;
 }
 
-void playRollAnimation(uint8_t finalValue) {
-  const uint16_t stepDelays[] = {55, 65, 80, 95, 115, 145, 180};
-  uint8_t prevFace = 0;
-
-  for (uint8_t i = 0; i < 7; i++) {
-    uint8_t fakeFace = random(1, 7);
-    if (fakeFace == prevFace) {
-      fakeFace = (fakeFace % 6) + 1;
-    }
-    prevFace = fakeFace;
-
-    showDigit(fakeFace);
-    delay(stepDelays[i]);
+void playRoll(uint8_t val) {
+  const uint16_t delays[] = {55, 65, 80, 95, 115, 145, 180};
+  uint8_t prev = 0;
+  for (uint16_t d : delays) {
+    uint8_t f = random(1, 7);
+    if (f == prev) f = (f % 6) + 1;
+    showDigit(prev = f);
+    delay(d);
   }
-
-  showDigit(finalValue);
-
-  if (finalValue == 6) {
-    for (uint8_t b = 0; b < 2; b++) {
-      delay(110);
-      clearDisplay();
-      delay(80);
-      showDigit(6);
-    }
+  showDigit(val);
+  if (val == 6) {
+    for (uint8_t b = 0; b < 2; b++) { delay(110); showMask(0); delay(80); showDigit(6); }
   }
 }
 
 void setup() {
   Serial.begin(115200);
-  delay(200);
-
-  for (uint8_t s = 0; s < 7; s++) {
-    pinMode(SEG_PINS[s], OUTPUT);
-  }
-  clearDisplay();
-
+  delay(100);
+  for (uint8_t p : SEG_PINS) { pinMode(p, OUTPUT); digitalWrite(p, LOW); }
   pinMode(ROLL_BTN_PIN, INPUT_PULLUP);
-
-  showDigit(0);  // Show '-' until first button press
-#if USE_EXACT_10_CYCLE
-  Serial.println("\n--- DIGITAL DICE READY (6 appears every 10 rolls) ---");
-#else
-  Serial.println("\n--- DIGITAL DICE READY (6 has 10% chance per roll) ---");
-#endif
-  Serial.println("Press Roll button on D3 to roll 1-6.");
+  showDigit(0);
+  Serial.printf("\n--- DIGITAL DICE READY (%s) --- Press D3 to roll.\n",
+                USE_EXACT_10_CYCLE ? "1x 6 per 10 rolls" : "10% per roll");
 }
 
 void loop() {
-  if (checkButtonPressed()) {
-    uint8_t result = nextDiceOutcome();
+  if (rollPressed()) {
+    uint8_t res = nextOutcome();
     totalRolls++;
-    if (result == 6) {
-      totalSixes++;
-    }
-
-    playRollAnimation(result);
-
-    Serial.print("Roll #");
-    Serial.print(totalRolls);
+    if (res == 6) totalSixes++;
+    playRoll(res);
+    Serial.printf("Roll #%lu", (unsigned long)totalRolls);
 #if USE_EXACT_10_CYCLE
-    Serial.print(" (Cycle ");
-    Serial.print(bagIndex);
-    Serial.print("/10)");
+    Serial.printf(" (Cycle %u/10)", bagIdx);
 #endif
-    Serial.print(" -> ");
-    Serial.print(result);
-    if (result == 6) {
-      Serial.print("  [LUCKY 6!]");
-    }
-    Serial.print("  | Total 6s: ");
-    Serial.println(totalSixes);
+    Serial.printf(" -> %u%s | Total 6s: %lu\n", res, res == 6 ? " [LUCKY 6!]" : "", (unsigned long)totalSixes);
   }
-
   yield();
 }

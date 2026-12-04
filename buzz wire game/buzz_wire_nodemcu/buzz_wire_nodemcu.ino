@@ -1,37 +1,36 @@
 /*
- * Timed Buzz Wire Game (with Top-3 High Scores) — NodeMCU ESP8266
+ * Timed Buzz Wire Game (MAX7219 + 3 Green Life LEDs + Lift-to-Start) — NodeMCU ESP8266
  * Inspired by: https://www.youtube.com/watch?v=MsHMBPJExv0
- * ------------------------------------------------------------------
+ * -------------------------------------------------------------------------------------
  * Inputs (Wand connected to GND, INPUT_PULLUP):
- *   Start Pad  -> D1 (GPIO5)
+ *   Start Pad  -> D1 (GPIO5)  [Rest wand to arm; timer starts when wand lifts off!]
  *   Wire Track -> D2 (GPIO4)
  *   Stop Pad   -> D5 (GPIO14)
  *
  * MAX7219 8-Digit 7-Segment Display (no external library needed):
- *   DIN -> D7 (GPIO13), CLK -> D6 (GPIO12), CS -> D0 (GPIO16), VCC -> VIN (5V) via 1N4007 diode (~4.3V), GND -> GND
+ *   DIN -> D7 (GPIO13), CLK -> D6 (GPIO12), CS -> D0 (GPIO16)
+ *   VCC -> VIN (5V) via 1N4007 diode (~4.3V), GND -> GND
  *
  * Outputs:
  *   Passive Buzzer  -> D8 (GPIO15) (+) / GND (-)
- *   3 Strike LEDs   -> Active LOW (3V3 -> 220 ohm -> LED(+) -> LED(-) -> GPIO):
- *                      LED1: D3 (GPIO0), LED2: D4 (GPIO2), LED3: RX (GPIO3)
+ *   3 Green Life LEDs -> Active LOW (3V3 -> 220 Ohm -> LED(+) -> LED(-) -> GPIO):
+ *                        LED1: D3 (GPIO0), LED2: D4 (GPIO2), LED3: RX (GPIO3)
+ *                        Starts with 3 Green LEDs ON; 1 LED turns OFF per wire touch.
  */
 
 #include <EEPROM.h>
 
 const uint8_t START_PIN = 5, TRACK_PIN = 4, STOP_PIN = 14;
-const uint8_t MAX_DIN = 13, MAX_CLK = 12, MAX_CS = 16;
-const uint8_t BUZZER = 15;
-const uint8_t STRIKE_LEDS[3] = {0, 2, 3};  // D3, D4, RX (Active LOW)
+const uint8_t MAX_DIN = 13, MAX_CLK = 12, MAX_CS = 16, BUZZER = 15;
+const uint8_t LIFE_LEDS[3] = {0, 2, 3}; // D3, D4, RX (Active LOW Green LEDs)
 
-enum State { IDLE, PLAYING, GAME_OVER, WIN };
+enum State { IDLE, ARMED, PLAYING, GAME_OVER, WIN };
 State state = IDLE;
 
-uint8_t strikes = 0;
-unsigned long startMs = 0, lastDispMs = 0;
-bool trackLatched = false, trackChanging = false;
-unsigned long trackChangeMs = 0;
-bool stopPending = false;
-unsigned long stopPressMs = 0;
+uint8_t lives = 3;
+unsigned long startMs = 0, lastDispMs = 0, armMs = 0, liftMs = 0;
+bool trackLatched = false, trackChanging = false, stopPending = false;
+unsigned long trackChangeMs = 0, stopPressMs = 0;
 uint32_t bestTimes[3] = {999999, 999999, 999999};
 
 void maxSend(uint8_t reg, uint8_t data) {
@@ -43,34 +42,17 @@ void maxSend(uint8_t reg, uint8_t data) {
 
 void showTimeMs(uint32_t ms) {
   if (ms > 99990UL) ms = 99990UL;
-  uint32_t cs = ms / 10; // centiseconds (SS.cc, max 99.99)
+  uint32_t cs = ms / 10;
   maxSend(1, cs % 10);
   maxSend(2, (cs / 10) % 10);
-  maxSend(3, ((cs / 100) % 10) | 0x80); // decimal point
+  maxSend(3, ((cs / 100) % 10) | 0x80);
   maxSend(4, (cs / 1000) % 10);
-  for (uint8_t d = 5; d <= 8; d++) maxSend(d, 0x0F); // blank upper digits
+  for (uint8_t d = 5; d <= 8; d++) maxSend(d, 0x0F);
 }
 
-void maxInit() {
-  maxSend(0x0F, 0x00); // Display test off
-  maxSend(0x09, 0xFF); // Code B decode for all 8 digits
-  maxSend(0x0A, 0x07); // Medium brightness
-  maxSend(0x0B, 0x07); // Scan all 8 digits
-  showTimeMs(0);       // Zero/blank digits before turning display on
-  maxSend(0x0C, 0x01); // Normal operation
-}
-
-void setStrikes(uint8_t count) {
-  for (uint8_t i = 0; i < 3; i++) {
-    digitalWrite(STRIKE_LEDS[i], (i < count) ? LOW : HIGH);
-  }
-}
-
-void loadScores() {
-  EEPROM.begin(32);
-  if (EEPROM.read(0) == 0xB2) {
-    EEPROM.get(4, bestTimes);
-  }
+void setLives(uint8_t count) {
+  lives = count;
+  for (uint8_t i = 0; i < 3; i++) digitalWrite(LIFE_LEDS[i], (i < lives) ? LOW : HIGH);
 }
 
 void saveScore(uint32_t ms) {
@@ -78,9 +60,7 @@ void saveScore(uint32_t ms) {
     if (ms < bestTimes[i]) {
       for (int j = 2; j > i; j--) bestTimes[j] = bestTimes[j - 1];
       bestTimes[i] = ms;
-      EEPROM.write(0, 0xB2);
-      EEPROM.put(4, bestTimes);
-      EEPROM.commit();
+      EEPROM.write(0, 0xB2); EEPROM.put(4, bestTimes); EEPROM.commit();
       Serial.printf("NEW HIGH SCORE #%d: %.2fs!\n", i + 1, ms / 1000.0);
       break;
     }
@@ -89,18 +69,17 @@ void saveScore(uint32_t ms) {
 
 void setup() {
   Serial.begin(115200, SERIAL_8N1, SERIAL_TX_ONLY);
-  pinMode(START_PIN, INPUT_PULLUP);
-  pinMode(TRACK_PIN, INPUT_PULLUP);
-  pinMode(STOP_PIN, INPUT_PULLUP);
-  pinMode(MAX_DIN, OUTPUT); pinMode(MAX_CLK, OUTPUT); pinMode(MAX_CS, OUTPUT);
-  digitalWrite(MAX_CS, HIGH);
+  pinMode(START_PIN, INPUT_PULLUP); pinMode(TRACK_PIN, INPUT_PULLUP); pinMode(STOP_PIN, INPUT_PULLUP);
+  pinMode(MAX_DIN, OUTPUT); pinMode(MAX_CLK, OUTPUT); pinMode(MAX_CS, OUTPUT); digitalWrite(MAX_CS, HIGH);
   pinMode(BUZZER, OUTPUT); digitalWrite(BUZZER, LOW);
-  for (uint8_t p : STRIKE_LEDS) { pinMode(p, OUTPUT); digitalWrite(p, HIGH); }
+  for (uint8_t p : LIFE_LEDS) { pinMode(p, OUTPUT); digitalWrite(p, LOW); } // All 3 Green LEDs ON
 
-  maxInit();
-  loadScores();
-  showTimeMs(0);
-  Serial.println("\n--- BUZZ WIRE GAME READY --- Touch START pad with wand!");
+  maxSend(0x0F, 0x00); maxSend(0x09, 0xFF); maxSend(0x0A, 0x07); maxSend(0x0B, 0x07);
+  showTimeMs(0); maxSend(0x0C, 0x01);
+
+  EEPROM.begin(32);
+  if (EEPROM.read(0) == 0xB2) EEPROM.get(4, bestTimes);
+  Serial.println("\n--- BUZZ WIRE READY --- Rest wand on START, then lift off to begin!");
 }
 
 void loop() {
@@ -108,79 +87,73 @@ void loop() {
 
   if (state == IDLE || state == GAME_OVER || state == WIN) {
     if (digitalRead(START_PIN) == LOW) {
-      delay(40);
-      if (digitalRead(START_PIN) == LOW) {
-        strikes = 0;
-        setStrikes(0);
-        startMs = millis();
-        lastDispMs = startMs;
-        trackLatched = false;
-        trackChanging = false;
-        stopPending = false;
+      if (!armMs) armMs = now ? now : 1;
+      else if (now - armMs >= 30UL) {
+        armMs = 0;
+        if (digitalRead(STOP_PIN) == LOW) { tone(BUZZER, 400, 150); return; }
+        setLives(3);
         showTimeMs(0);
-        state = PLAYING;
-        tone(BUZZER, 1500, 120);
-        Serial.println("GO! Navigate to STOP pad (max 2 touches)!");
+        liftMs = 0;
+        state = ARMED;
+        tone(BUZZER, 1100, 80);
+        Serial.println("ARMED! Lift wand off START pad to start timer...");
       }
-    }
-    yield();
-    return;
+    } else armMs = 0;
+    yield(); return;
+  }
+
+  if (state == ARMED) {
+    if (digitalRead(START_PIN) == HIGH) {
+      if (!liftMs) liftMs = now ? now : 1;
+      else if (now - liftMs >= 20UL) {
+        if (digitalRead(STOP_PIN) == LOW) { tone(BUZZER, 400, 150); liftMs = 0; return; }
+        liftMs = 0;
+        startMs = lastDispMs = millis();
+        trackLatched = false; trackChanging = false; stopPending = false;
+        state = PLAYING;
+        tone(BUZZER, 1600, 100);
+        Serial.println("GO! Guide loop to STOP pad (3 Green lives)!");
+      }
+    } else liftMs = 0;
+    yield(); return;
   }
 
   // PLAYING state
-  if (now - lastDispMs >= 30) {
-    lastDispMs = now;
-    showTimeMs(now - startMs);
-  }
+  if (now - lastDispMs >= 30UL) { lastDispMs = now; showTimeMs(now - startMs); }
 
-  // Edge-triggered + 30ms debounced wire track touch (require release before next strike)
   bool trackLow = (digitalRead(TRACK_PIN) == LOW);
   if (trackLow != trackLatched) {
-    if (!trackChanging) {
-      trackChanging = true;
-      trackChangeMs = now;
-    } else if (now - trackChangeMs >= 30) {
-      trackLatched = trackLow;
-      trackChanging = false;
-      if (trackLatched) {
-        strikes++;
-        setStrikes(strikes);
-        Serial.printf("BUZZ! Strike %d/3\n", strikes);
-
-        if (strikes >= 3) {
+    if (!trackChanging) { trackChanging = true; trackChangeMs = now; }
+    else if (now - trackChangeMs >= 30UL) {
+      trackLatched = trackLow; trackChanging = false;
+      if (trackLatched && lives > 0) {
+        setLives(lives - 1);
+        Serial.printf("BUZZ! Lives left: %u/3\n", lives);
+        if (lives == 0) {
           state = GAME_OVER;
           tone(BUZZER, 300, 600);
-          Serial.println("GAME OVER (3 strikes)! Touch START pad to retry.");
+          Serial.println("GAME OVER (0 lives)! Rest wand on START & lift to retry.");
           return;
-        } else {
-          tone(BUZZER, 500, 180);
         }
+        tone(BUZZER, 500, 180);
       }
     }
-  } else {
-    trackChanging = false;
-  }
+  } else trackChanging = false;
 
-  // Check STOP pad (30ms debounce)
   if (digitalRead(STOP_PIN) == LOW) {
-    if (!stopPending) {
-      stopPending = true;
-      stopPressMs = now;
-    } else if (now - stopPressMs >= 30) {
+    if (!stopPending) { stopPending = true; stopPressMs = now; }
+    else if (now - stopPressMs >= 30UL) {
       stopPending = false;
-      uint32_t finalMs = now - startMs;
+      uint32_t finalMs = min((uint32_t)(now - startMs), (uint32_t)99990UL);
       state = WIN;
       showTimeMs(finalMs);
-      Serial.printf("FINISHED in %.2fs!\n", finalMs / 1000.0);
       saveScore(finalMs);
-      const int chime[] = {523, 659, 784, 1047};
-      for (int f : chime) { tone(BUZZER, f, 120); delay(140); }
-      noTone(BUZZER);
-      Serial.println("Touch START pad to play again.");
+      Serial.printf("FINISHED in %.2fs!\n", finalMs / 1000.0);
+      for (int f : {523, 659, 784, 1047}) { tone(BUZZER, f, 120); delay(140); }
+      noTone(BUZZER); digitalWrite(BUZZER, LOW);
+      Serial.println("Rest wand on START & lift to play again.");
     }
-  } else {
-    stopPending = false;
-  }
+  } else stopPending = false;
 
   yield();
 }

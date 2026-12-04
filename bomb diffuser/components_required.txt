@@ -2,32 +2,23 @@ COMPONENTS REQUIRED - 4-WIRE NODEMCU BOMB DIFFUSER (MINIMIZED)
 ================================================================
 
 1. Electronics & Indicators
-- 1x NodeMCU ESP8266 Board (ESP-12E)
-- 1x Solderless Breadboard
-- 1x TM1637 4-Digit 7-Segment Display Module (countdown timer)
-- 1x Passive Piezo Buzzer (mounted on breadboard under lid vent holes)
-- 1x Red LED + 1x Green LED (5mm, mounted on breadboard aligned to case holes)
+- 1x NodeMCU ESP8266 (ESP-12E)
+- 1x Solderless Breadboard (or 7x9 cm Zero PCB + 2x 15-pin female headers)
+- 1x TM1637 4-Digit 7-Segment Display Module
+- 1x Passive Piezo Buzzer
+- 1x Red LED + 1x Green LED (5mm)
 - 2x 220 Ohm Resistors (1/4W)
-- 1x Momentary Push-Button (panel-mount START button)
+- 1x Momentary Push-Button (START)
 
-2. Jumper Wires (20 total)
-- 14x Female-to-Male (F-M) Jumper Wires
-     * 8x for W1-W4 and GND lid sockets (drops to 5x if 4 GND sockets share 1 riser)
-     * 4x for panel-mounted TM1637 Timer Display (VCC, GND, CLK, DIO)
-     * 2x for panel-mounted START push-button (D7 and GND)
-- 6x Male-to-Male (M-M) Jumper Wires
-     * 4x bright colors for top ejectable W1-W4 loops
-     * 2x for internal breadboard GND hops (NodeMCU GND -> rail, Buzzer -> rail)
+2. Jumper Wires (17 total for minimized breadboard build)
+- 11x Female-to-Male (F-M):
+     * 5x for W1-W4 + shared top GND riser (join all 4 lid GND sockets together)
+     * 4x for panel TM1637 display (VCC, GND, CLK, DIO)
+     * 2x for panel START button (D7 and GND)
+- 6x Male-to-Male (M-M):
+     * 4x bright colored loops on top lid (W1-W4)
+     * 2x internal breadboard GND hops (NodeMCU GND & Buzzer -)
 
-3. Power Supply, Switch & Leads
-- 1x 5V DC Power Adapter (1A-2A regulated 5V output)
-- 1x Simple ON/OFF Switch (2-pin SPST rear master power cutoff)
-- 2x Hookup leads / pigtails (22 AWG or spare jumper leads for 5V (+) -> Switch -> VIN and 5V (-) -> GND rail)
-
-4. Enclosure & Mounting
-- 1x Project Box / Enclosure with cutouts:
-     * 8x top wire holes (for W1-W4 and GND lid sockets)
-     * 1x panel hole for START push-button
-     * 1x rear cutout for ON/OFF switch and 5V adapter lead
-     * 1x timer window, 2x 5mm LED holes, and buzzer vent holes
-- Hot glue / double-sided tape
+3. Power Supply & Enclosure
+- 1x Regulated 5V DC Adapter (1A-2A) + 1x 2-pin SPST ON/OFF Switch
+- 1x Project Box with cutouts for top sockets, START button, TM1637, LEDs, buzzer, switch

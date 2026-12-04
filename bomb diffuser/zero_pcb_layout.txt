@@ -1,0 +1,38 @@
+================================================================================
+BOMB DIFFUSER - ZERO PCB (PERFBOARD) LAYOUT GUIDE (NODEMCU ESP8266)
+================================================================================
+Board:   Single-sided Zero PCB (2.54 mm pitch, ~7 cm x 9 cm)
+MCU:     NodeMCU ESP8266 (socketed via 2x 15-pin female headers; never solder directly)
+
+1. POINT-TO-POINT SOLDERING MAP
+-------------------------------
+A. Power & Common GND Bus (tinned copper wire along bottom edge)
+   - 5V Adapter (-)  ---> Common GND Bus
+   - NodeMCU GND     ---> Common GND Bus
+   - 5V Adapter (+)  ---> SPST ON/OFF Switch ---> NodeMCU VIN (5V)
+
+B. Top Wire Loops (5-Pin Header/Terminal to Lid + Shared Lid GND)
+   - Pin 1 (W1)      ---> NodeMCU D1 (GPIO5)
+   - Pin 2 (W2)      ---> NodeMCU D2 (GPIO4)
+   - Pin 3 (W3)      ---> NodeMCU D5 (GPIO14)
+   - Pin 4 (W4)      ---> NodeMCU D6 (GPIO12)
+   - Pin 5 (Lid GND) ---> Common GND Bus (tie all 4 top return sockets here)
+
+C. Panel START Button (2-Pin Header)
+   - Pin 1 ---> NodeMCU D7 (GPIO13)   |   Pin 2 ---> Common GND Bus
+
+D. TM1637 4-Digit Display (4-Pin Female Header)
+   - VCC ---> NodeMCU 3V3   |   GND ---> Common GND Bus
+   - CLK ---> NodeMCU D3 (GPIO0)
+   - DIO ---> NodeMCU RX (GPIO3) (use header/jumper so you can unplug for USB upload)
+
+E. Onboard Buzzer & Status LEDs
+   - Passive Buzzer: (+) ---> NodeMCU D8 (GPIO15) | (-) ---> Common GND Bus
+   - Red ACTIVE LED: NodeMCU D0 (GPIO16) -> 220 Ohm -> Red (+) -> Red (-) -> Common GND Bus
+   - Green DEACT LED: NodeMCU 3V3 -> 220 Ohm -> Green (+) -> Green (-) -> NodeMCU D4 (GPIO2)
+
+2. SAFETY CHECKS
+----------------
+- Verify continuity: no short between VIN/GND or 3V3/GND before inserting NodeMCU.
+- USB Upload: flip ON/OFF switch OFF and unplug NodeMCU from female headers (or unplug RX + VIN).
+================================================================================

@@ -1,30 +1,20 @@
 /*
- * Timed Buzz Wire Game (1.8" ST7735 TFT + Top-3 High Scores) — NodeMCU ESP8266
+ * Timed Buzz Wire Game (1.8" ST7735 TFT + Blip Hearts + Lift-to-Start) — NodeMCU ESP8266
  * Zero PCB / Perfboard Edition (does not modify buzz_wire_nodemcu.ino)
- * ----------------------------------------------------------------------------
+ * -----------------------------------------------------------------------------------------
  * Inputs (Wand connected to Common GND Bus, INPUT_PULLUP):
- *   Start Pad  -> D1 (GPIO5)
+ *   Start Pad  -> D1 (GPIO5)   [Rest wand to arm; timer starts when wand lifts off!]
  *   Wire Track -> D2 (GPIO4)
- *   Stop Pad   -> D6 (GPIO12)  [Moved from D5 so Hardware SPI SCK can use D5]
+ *   Stop Pad   -> D6 (GPIO12)  [Moved from D5 so Hardware SPI SCK uses D5]
  *
- * 1.8" ST7735 SPI TFT Display (3.3V Logic, Hardware SPI):
- *   VCC -> 3V3
- *   LED -> 100 Ohm -> 3V3
- *   GND -> Common GND Bus
- *   CS  -> Common GND Bus (TFT_CS = -1; always selected)
- *   RST -> NodeMCU RST   (TFT_RST = -1)
- *   DC  -> D0 (GPIO16)
- *   SDA -> D7 (GPIO13)   [Hardware SPI MOSI]
- *   SCK -> D5 (GPIO14)   [Hardware SPI SCK]
+ * 1.8" ST7735 SPI TFT Display (3.3V Logic, Hardware SPI, no external LEDs needed):
+ *   VCC -> 3V3 | LED -> 220 Ohm -> 3V3 | GND -> Common GND Bus
+ *   CS  -> D4 (GPIO2) | RST -> NodeMCU RST (-1) | DC -> D0 (GPIO16)
+ *   SDA -> D7 (GPIO13) [SPI MOSI] | SCK -> D5 (GPIO14) [SPI SCK]
+ *   (RX/GPIO3 is completely free — no unplugging needed for USB flashing!)
  *
- * Outputs:
- *   Passive Buzzer -> D8 (GPIO15) (+) / Common GND Bus (-)
- *   3 Strike LEDs  -> Active LOW (3V3 -> 220 Ohm -> LED(+) -> LED(-) -> GPIO):
- *                     LED1: D3 (GPIO0), LED2: D4 (GPIO2), LED3: RX (GPIO3)
- *
- * Required Libraries (Arduino Library Manager):
- *   - Adafruit GFX Library
- *   - Adafruit ST7735 and ST7789 Library
+ * Output: Passive Buzzer -> D8 (GPIO15) (+) / Common GND Bus (-)
+ * Libraries: Adafruit GFX Library + Adafruit ST7735 and ST7789 Library
  */
 
 #include <SPI.h>
@@ -32,52 +22,82 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7735.h>
 
-const uint8_t START_PIN = 5, TRACK_PIN = 4, STOP_PIN = 12; // D1, D2, D6
-const int8_t  TFT_CS = -1, TFT_RST = -1, TFT_DC = 16;      // CS->GND, RST->RST, DC->D0
-const uint8_t BUZZER = 15;                                 // D8
-const uint8_t STRIKE_LEDS[3] = {0, 2, 3};                  // D3, D4, RX (Active LOW)
+const uint8_t START_PIN = 5, TRACK_PIN = 4, STOP_PIN = 12, BUZZER = 15;
+const int8_t  TFT_CS = 2, TFT_DC = 16, TFT_RST = -1; // CS->D4, DC->D0, RST->NodeMCU RST
 
 Adafruit_ST7735 tft = Adafruit_ST7735(TFT_CS, TFT_DC, TFT_RST);
 
-enum State { IDLE, PLAYING, GAME_OVER, WIN };
+enum State { IDLE, ARMED, PLAYING, GAME_OVER, WIN };
 State state = IDLE;
 
-uint8_t strikes = 0;
-unsigned long startMs = 0, lastDispMs = 0;
-bool trackLatched = false, trackChanging = false;
-unsigned long trackChangeMs = 0;
-bool stopPending = false;
-unsigned long stopPressMs = 0;
+uint8_t lives = 3;
+unsigned long startMs = 0, lastDispMs = 0, armMs = 0, liftMs = 0;
+bool trackLatched = false, trackChanging = false, stopPending = false;
+unsigned long trackChangeMs = 0, stopPressMs = 0;
 uint32_t bestTimes[3] = {999999, 999999, 999999};
+char prevTime[7] = "      ";
 
-void drawHeader() {
-  tft.fillScreen(ST77XX_BLACK);
-  tft.fillRect(0, 0, 160, 22, ST77XX_BLUE);
-  tft.setTextColor(ST77XX_WHITE, ST77XX_BLUE);
-  tft.setTextSize(1);
-  tft.setCursor(16, 7);
-  tft.print("BUZZ WIRE GAME (TFT)");
+// 15x12 Pixel-Art Heart (MSB = left)
+const uint16_t HEART_BMP[12] = {
+  0x1C1C, 0x3E3E, 0x7F7F, 0x7FFF, 0x7FFF, 0x3FFE,
+  0x1FFC, 0x0FF8, 0x07F0, 0x03E0, 0x01C0, 0x0080
+};
+
+int16_t heartX(uint8_t i) { return 82 + i * 25; }
+const int16_t HEART_Y = 63;
+
+void drawHeart(uint8_t idx) {
+  int16_t hx = heartX(idx);
+  tft.fillRect(hx - 1, HEART_Y - 5, 22, 18, ST77XX_BLACK);
+  for (uint8_t r = 0; r < 12; r++) {
+    for (uint8_t c = 0; c < 15; c++) {
+      if ((HEART_BMP[r] >> (14 - c)) & 1) tft.drawPixel(hx + c, HEART_Y + r, ST77XX_RED);
+    }
+  }
 }
 
-void drawTimeMs(uint32_t ms) {
+void drawAllHearts(uint8_t count) {
+  lives = count;
+  for (uint8_t i = 0; i < 3; i++) {
+    if (i < lives) drawHeart(i);
+    else tft.fillRect(heartX(i) - 1, HEART_Y - 5, 22, 18, ST77XX_BLACK);
+  }
+}
+
+// Avengers: Infinity War "Blip" dust disintegration animation for heart idx
+void blipHeart(uint8_t idx) {
+  int16_t hx = heartX(idx);
+  for (uint8_t f = 1; f <= 5; f++) {
+    tft.fillRect(hx - 1, HEART_Y - 5, 22, 18, ST77XX_BLACK);
+    for (uint8_t r = 0; r < 12; r++) {
+      for (uint8_t c = 0; c < 15; c++) {
+        if (!((HEART_BMP[r] >> (14 - c)) & 1)) continue;
+        uint8_t thresh = c + ((r * 3) & 3);
+        if (thresh > f * 3) {
+          tft.drawPixel(hx + c, HEART_Y + r, ST77XX_RED);
+        } else if (thresh + 3 >= f * 3 && f < 5) {
+          uint16_t dustCol = ((r + c) & 1) ? 0xFD20 : 0x8410; // Amber/ash dust specks
+          tft.drawPixel(hx + c + f + ((r + f) & 1), HEART_Y + r - f, dustCol);
+        }
+      }
+    }
+    delay(28);
+  }
+  tft.fillRect(hx - 1, HEART_Y - 5, 22, 18, ST77XX_BLACK);
+}
+
+void drawTimeMs(uint32_t ms, bool force = false) {
   if (ms > 99990UL) ms = 99990UL;
-  char buf[10];
+  char buf[7];
   snprintf(buf, sizeof(buf), "%02lu.%02lus", ms / 1000UL, (ms % 1000UL) / 10UL);
   tft.setTextSize(3);
   tft.setTextColor(ST77XX_CYAN, ST77XX_BLACK);
-  tft.setCursor(16, 32);
-  tft.print(buf);
-}
-
-void drawStrikesUI(uint8_t count) {
-  tft.setTextSize(1);
-  tft.setTextColor(ST77XX_WHITE, ST77XX_BLACK);
-  tft.setCursor(10, 66);
-  tft.printf("STRIKES: %d/3", count);
-  for (uint8_t i = 0; i < 3; i++) {
-    uint16_t col = (i < count) ? ST77XX_RED : 0x2104; // dark grey when off
-    tft.fillCircle(104 + i * 18, 69, 6, col);
-    tft.drawCircle(104 + i * 18, 69, 6, ST77XX_WHITE);
+  for (uint8_t i = 0; i < 6; i++) {
+    if (force || buf[i] != prevTime[i]) {
+      tft.setCursor(16 + i * 18, 32);
+      tft.write(buf[i]);
+      prevTime[i] = buf[i];
+    }
   }
 }
 
@@ -93,33 +113,14 @@ void drawLeaderboard() {
   tft.fillRect(0, 102, 160, 26, ST77XX_BLACK);
   tft.setTextSize(1);
   tft.setTextColor(ST77XX_YELLOW, ST77XX_BLACK);
-  tft.setCursor(6, 104);
-  tft.print("BEST:");
+  tft.setCursor(6, 104); tft.print("BEST:");
   for (uint8_t i = 0; i < 3; i++) {
     tft.setCursor(42 + i * 40, 104);
-    if (bestTimes[i] >= 999999) {
-      tft.print("--");
-    } else {
-      tft.printf("%.1f", bestTimes[i] / 1000.0);
-    }
+    if (bestTimes[i] >= 999999) tft.print("--");
+    else tft.printf("%.2f", bestTimes[i] / 1000.0);
   }
   tft.setTextColor(0x7BEF, ST77XX_BLACK);
-  tft.setCursor(6, 117);
-  tft.print("Touch START pad to play");
-}
-
-void setStrikes(uint8_t count) {
-  for (uint8_t i = 0; i < 3; i++) {
-    digitalWrite(STRIKE_LEDS[i], (i < count) ? LOW : HIGH);
-  }
-  drawStrikesUI(count);
-}
-
-void loadScores() {
-  EEPROM.begin(32);
-  if (EEPROM.read(0) == 0xB2) {
-    EEPROM.get(4, bestTimes);
-  }
+  tft.setCursor(6, 117); tft.print("Touch START & lift!");
 }
 
 void saveScore(uint32_t ms) {
@@ -127,9 +128,7 @@ void saveScore(uint32_t ms) {
     if (ms < bestTimes[i]) {
       for (int j = 2; j > i; j--) bestTimes[j] = bestTimes[j - 1];
       bestTimes[i] = ms;
-      EEPROM.write(0, 0xB2);
-      EEPROM.put(4, bestTimes);
-      EEPROM.commit();
+      EEPROM.write(0, 0xB2); EEPROM.put(4, bestTimes); EEPROM.commit();
       Serial.printf("NEW HIGH SCORE #%d: %.2fs!\n", i + 1, ms / 1000.0);
       break;
     }
@@ -137,24 +136,28 @@ void saveScore(uint32_t ms) {
 }
 
 void setup() {
-  Serial.begin(115200, SERIAL_8N1, SERIAL_TX_ONLY);
-  pinMode(START_PIN, INPUT_PULLUP);
-  pinMode(TRACK_PIN, INPUT_PULLUP);
-  pinMode(STOP_PIN, INPUT_PULLUP);
-  pinMode(BUZZER, OUTPUT);
-  digitalWrite(BUZZER, LOW);
-  for (uint8_t p : STRIKE_LEDS) { pinMode(p, OUTPUT); digitalWrite(p, HIGH); }
+  Serial.begin(115200);
+  pinMode(START_PIN, INPUT_PULLUP); pinMode(TRACK_PIN, INPUT_PULLUP); pinMode(STOP_PIN, INPUT_PULLUP);
+  pinMode(BUZZER, OUTPUT); digitalWrite(BUZZER, LOW);
 
-  tft.initR(INITR_BLACKTAB); // Use INITR_GREENTAB or INITR_REDTAB if colors/edges shift
-  tft.setRotation(1);        // 160x128 landscape
+  tft.initR(INITR_BLACKTAB);
+  tft.setSPISpeed(27000000);
+  tft.setRotation(1);
+  tft.fillScreen(ST77XX_BLACK);
+  tft.fillRect(0, 0, 160, 22, ST77XX_BLUE);
+  tft.setTextColor(ST77XX_WHITE, ST77XX_BLUE);
+  tft.setTextSize(1); tft.setCursor(16, 7); tft.print("BUZZ WIRE GAME (TFT)");
+  tft.setTextColor(ST77XX_WHITE, ST77XX_BLACK);
+  tft.setCursor(10, 66); tft.print("LIVES:");
 
-  loadScores();
-  drawHeader();
-  drawTimeMs(0);
-  setStrikes(0);
-  drawStatusBanner("READY! TOUCH START", ST77XX_GREEN, ST77XX_BLACK);
+  EEPROM.begin(32);
+  if (EEPROM.read(0) == 0xB2) EEPROM.get(4, bestTimes);
+
+  drawTimeMs(0, true);
+  drawAllHearts(3);
+  drawStatusBanner("TOUCH START TO ARM", ST77XX_BLUE, ST77XX_WHITE);
   drawLeaderboard();
-  Serial.println("\n--- BUZZ WIRE GAME (1.8\" TFT) READY --- Touch START pad with wand!");
+  Serial.println("\n--- BUZZ WIRE (1.8\" TFT) READY --- Touch START & lift off!");
 }
 
 void loop() {
@@ -162,85 +165,79 @@ void loop() {
 
   if (state == IDLE || state == GAME_OVER || state == WIN) {
     if (digitalRead(START_PIN) == LOW) {
-      delay(40);
-      if (digitalRead(START_PIN) == LOW) {
-        strikes = 0;
-        setStrikes(0);
-        startMs = millis();
-        lastDispMs = startMs;
-        trackLatched = false;
-        trackChanging = false;
-        stopPending = false;
-        drawTimeMs(0);
-        drawStatusBanner("GO! AVOID THE WIRE!", ST77XX_ORANGE, ST77XX_BLACK);
+      if (!armMs) armMs = now ? now : 1;
+      else if (now - armMs >= 30UL) {
+        armMs = 0;
+        if (digitalRead(STOP_PIN) == LOW) { tone(BUZZER, 400, 150); return; }
+        drawAllHearts(3);
+        drawTimeMs(0, true);
+        drawStatusBanner("ARMED! LIFT TO START!", ST77XX_YELLOW, ST77XX_BLACK);
         tft.fillRect(0, 102, 160, 26, ST77XX_BLACK);
-        state = PLAYING;
-        tone(BUZZER, 1500, 120);
-        Serial.println("GO! Navigate to STOP pad (max 2 touches)!");
+        liftMs = 0; state = ARMED;
+        tone(BUZZER, 1100, 80);
+        Serial.println("ARMED! Lift wand off START pad to start timer...");
       }
-    }
-    yield();
-    return;
+    } else armMs = 0;
+    yield(); return;
+  }
+
+  if (state == ARMED) {
+    if (digitalRead(START_PIN) == HIGH) {
+      if (!liftMs) liftMs = now ? now : 1;
+      else if (now - liftMs >= 20UL) {
+        if (digitalRead(STOP_PIN) == LOW) { tone(BUZZER, 400, 150); liftMs = 0; return; }
+        liftMs = 0;
+        startMs = lastDispMs = millis();
+        trackLatched = false; trackChanging = false; stopPending = false;
+        drawStatusBanner("GO! AVOID THE WIRE!", ST77XX_ORANGE, ST77XX_BLACK);
+        state = PLAYING;
+        tone(BUZZER, 1600, 100);
+        Serial.println("GO! Guide loop to STOP pad!");
+      }
+    } else liftMs = 0;
+    yield(); return;
   }
 
   // PLAYING state
-  if (now - lastDispMs >= 40) {
-    lastDispMs = now;
-    drawTimeMs(now - startMs);
-  }
+  if (now - lastDispMs >= 40UL) { lastDispMs = now; drawTimeMs(now - startMs); }
 
-  // Edge-triggered + 30ms debounced wire track touch
   bool trackLow = (digitalRead(TRACK_PIN) == LOW);
   if (trackLow != trackLatched) {
-    if (!trackChanging) {
-      trackChanging = true;
-      trackChangeMs = now;
-    } else if (now - trackChangeMs >= 30) {
-      trackLatched = trackLow;
-      trackChanging = false;
-      if (trackLatched) {
-        strikes++;
-        setStrikes(strikes);
-        Serial.printf("BUZZ! Strike %d/3\n", strikes);
-
-        if (strikes >= 3) {
+    if (!trackChanging) { trackChanging = true; trackChangeMs = now; }
+    else if (now - trackChangeMs >= 30UL) {
+      trackLatched = trackLow; trackChanging = false;
+      if (trackLatched && lives > 0) {
+        lives--;
+        tone(BUZZER, lives ? 500 : 300, lives ? 180 : 600);
+        blipHeart(lives);
+        Serial.printf("BLIP! Hearts left: %u/3\n", lives);
+        if (lives == 0) {
           state = GAME_OVER;
-          drawStatusBanner("GAME OVER! 3 STRIKES", ST77XX_RED, ST77XX_WHITE);
+          drawStatusBanner("GAME OVER! BLIPPED!", ST77XX_RED, ST77XX_WHITE);
           drawLeaderboard();
-          tone(BUZZER, 300, 600);
-          Serial.println("GAME OVER (3 strikes)! Touch START pad to retry.");
+          Serial.println("GAME OVER! Rest wand on START & lift to retry.");
           return;
-        } else {
-          tone(BUZZER, 500, 180);
         }
       }
     }
-  } else {
-    trackChanging = false;
-  }
+  } else trackChanging = false;
 
-  // Check STOP pad (30ms debounce)
   if (digitalRead(STOP_PIN) == LOW) {
-    if (!stopPending) {
-      stopPending = true;
-      stopPressMs = now;
-    } else if (now - stopPressMs >= 30) {
+    if (!stopPending) { stopPending = true; stopPressMs = now; }
+    else if (now - stopPressMs >= 30UL) {
       stopPending = false;
-      uint32_t finalMs = now - startMs;
+      uint32_t finalMs = min((uint32_t)(now - startMs), (uint32_t)99990UL);
       state = WIN;
-      drawTimeMs(finalMs);
+      drawTimeMs(finalMs, true);
       saveScore(finalMs);
       drawStatusBanner("FINISHED! YOU WIN!", ST77XX_GREEN, ST77XX_BLACK);
       drawLeaderboard();
       Serial.printf("FINISHED in %.2fs!\n", finalMs / 1000.0);
-      const int chime[] = {523, 659, 784, 1047};
-      for (int f : chime) { tone(BUZZER, f, 120); delay(140); }
-      noTone(BUZZER);
-      Serial.println("Touch START pad to play again.");
+      for (int f : {523, 659, 784, 1047}) { tone(BUZZER, f, 120); delay(140); }
+      noTone(BUZZER); digitalWrite(BUZZER, LOW);
+      Serial.println("Rest wand on START & lift to play again.");
     }
-  } else {
-    stopPending = false;
-  }
+  } else stopPending = false;
 
   yield();
 }

@@ -1,97 +1,38 @@
 ================================================================================
-BUZZ WIRE GAME - ZERO PCB (PERFBOARD) CIRCUIT DIAGRAM & LAYOUT GUIDE (1.8" TFT)
+BUZZ WIRE GAME - ZERO PCB LAYOUT GUIDE (1.8" ST7735 TFT + BLIP HEARTS)
 ================================================================================
-Board:      Single-sided Zero PCB / Perfboard (2.54 mm / 0.1" dot-matrix pads)
-Suggested:  7 cm x 9 cm (or 8 cm x 12 cm) perfboard
-MCU:        NodeMCU ESP8266 (socketed via 2x 15-pin female headers)
-Display:    1.8" ST7735 SPI TFT Display (128x160, 8-pin female header)
+Board:   Single-sided Zero PCB / Perfboard (2.54 mm pitch, ~7 cm x 9 cm)
+MCU:     NodeMCU ESP8266 (socketed via 2x 15-pin female headers)
+Display: 1.8" ST7735 SPI TFT Display (128x160, 8-pin female header)
+Note:    External LEDs removed — TFT displays 3 Pixel Hearts with Infinity War Blip!
 
-NOTE: Do NOT solder the NodeMCU directly to the Zero PCB. Solder two 15-pin
-female header strips first so you can unplug the NodeMCU for USB flashing
-or replacement.
+1. POINT-TO-POINT SOLDERING MAP
+-------------------------------
+A. Power & Common GND Bus (tinned copper wire along bottom edge)
+   - 5V Adapter (-)  ---> Common GND Bus
+   - NodeMCU GND     ---> Common GND Bus
+   - 5V Adapter (+)  ---> SPST ON/OFF Switch ---> NodeMCU VIN (5V)
 
---------------------------------------------------------------------------------
-1. RECOMMENDED ZERO PCB TOP-VIEW PLACEMENT (COMPONENT SIDE)
---------------------------------------------------------------------------------
-  +----------------------------------------------------------------------+
-  |  [5V DC IN]   [ON/OFF SW]        +-------------------------------+   |
-  |   (+)  (-)     (1)   (2)         | 1.8" ST7735 SPI TFT (8-Pin)   |   |
-  |                                  | VCC GND CS RST DC SDA SCK LED |   |
-  |   +---------------------------+  +-------------------------------+   |
-  |   |   NodeMCU ESP8266         |                  [100R] (LED BL)     |
-  |   |   (on 2x 15-pin female    |                                      |
-  |   |    headers, USB facing U) |         [PIEZO BUZZER]               |
-  |   +---------------------------+          (+)       (-)               |
-  |                                                                      |
-  |   [220R]--[LED1+]-[LED1-] (Strike 1 -> D3)       [4-PIN SCREW TERM]  |
-  |   [220R]--[LED2+]-[LED2-] (Strike 2 -> D4)       START | TRK | STOP  |
-  |   [220R]--[LED3+]-[LED3-] (Strike 3 -> RX)             | WAND_GND    |
-  |                                                                      |
-  |  ==================================================================  |
-  |  (Common GND Bus - tinned copper wire along bottom edge)             |
-  +----------------------------------------------------------------------+
+B. 1.8" ST7735 SPI TFT Display (8-Pin Female Header, 3.3V Logic)
+   - VCC        ---> NodeMCU 3V3
+   - LED (BL)   ---> 220 Ohm Resistor ---> NodeMCU 3V3
+   - GND        ---> Common GND Bus
+   - CS         ---> NodeMCU D4 (GPIO2)  [Hardware SPI CS]
+   - RST        ---> NodeMCU RST         [TFT_RST = -1]
+   - DC (A0)    ---> NodeMCU D0 (GPIO16)
+   - SDA (MOSI) ---> NodeMCU D7 (GPIO13) [Hardware SPI MOSI]
+   - SCK (CLK)  ---> NodeMCU D5 (GPIO14) [Hardware SPI SCK]
 
---------------------------------------------------------------------------------
-2. POINT-TO-POINT SOLDERING TABLE (SOLDER SIDE / INSULATED JUMPERS)
---------------------------------------------------------------------------------
-A. Power & Common Ground Bus
-  - Create a dedicated GND Bus rail along one edge of the Zero PCB using
-    stripped solid-core copper wire (or solder-bridged pads).
-  - 5V Adapter (-) Terminal   ---> Common GND Bus
-  - NodeMCU GND (any GND pin) ---> Common GND Bus
-  - 5V Adapter (+) Terminal   ---> SPST ON/OFF Switch Pin 1
-  - SPST ON/OFF Switch Pin 2  ---> NodeMCU VIN (5V)
+C. Passive Piezo Buzzer & 4-Pin Course Terminal
+   - Buzzer (+) ---> NodeMCU D8 (GPIO15) | Buzzer (-) ---> Common GND Bus
+   - START Pad  ---> NodeMCU D1 (GPIO5)  [Rest wand to arm; lift off to start!]
+   - Wire Track ---> NodeMCU D2 (GPIO4)
+   - STOP Pad   ---> NodeMCU D6 (GPIO12) [Moved from D5 so SPI SCK uses D5]
+   - Wand Loop  ---> Common GND Bus
 
-B. 1.8" ST7735 SPI TFT Display (8-Pin Female Header)
-  - TFT VCC        ---> NodeMCU 3V3 (native 3.3V logic; no 1N4007 needed)
-  - TFT GND        ---> Common GND Bus
-  - TFT CS         ---> Common GND Bus (always selected; only SPI device)
-  - TFT RST        ---> NodeMCU RST (resets cleanly with ESP8266)
-  - TFT DC (A0)    ---> NodeMCU D0 (GPIO16)
-  - TFT SDA (MOSI) ---> NodeMCU D7 (GPIO13)  [Hardware SPI MOSI]
-  - TFT SCK (CLK)  ---> NodeMCU D5 (GPIO14)  [Hardware SPI SCK]
-  - TFT LED (BL)   ---> 100 Ohm Resistor ---> NodeMCU 3V3
-
-  * Firmware Note: Because D5 (GPIO14) is used for Hardware SPI SCK, the
-    STOP Copper Pad moves from D5 to D6 (GPIO12). In Adafruit_ST7735 or
-    TFT_eSPI, set TFT_CS = -1, TFT_RST = -1, TFT_DC = D0 (GPIO16).
-
-C. 3 Red Strike LEDs (Active LOW, Boot-Safe)
-  - Create a short 3V3 feed wire from NodeMCU 3V3 pin to the 3 resistor pads:
-    * Strike 1: NodeMCU 3V3 ---> 220 Ohm ---> LED1 (+) [long leg]
-                LED1 (-) [short leg] ---> NodeMCU D3 (GPIO0)
-    * Strike 2: NodeMCU 3V3 ---> 220 Ohm ---> LED2 (+) [long leg]
-                LED2 (-) [short leg] ---> NodeMCU D4 (GPIO2)
-    * Strike 3: NodeMCU 3V3 ---> 220 Ohm ---> LED3 (+) [long leg]
-                LED3 (-) [short leg] ---> NodeMCU RX (GPIO3)
-      (Optional: put a 2-pin jumper header on the RX/LED3 line so you can
-       pull the jumper during USB code uploads.)
-
-D. Passive Piezo Buzzer
-  - Buzzer (+) ---> NodeMCU D8 (GPIO15)
-  - Buzzer (-) ---> Common GND Bus
-
-E. Buzz Wire Course & Handheld Wand (4-Pin Screw Terminal)
-  - Terminal 1 (START Copper Pad)   ---> NodeMCU D1 (GPIO5)
-  - Terminal 2 (Curved Wire Track)  ---> NodeMCU D2 (GPIO4)
-  - Terminal 3 (STOP Copper Pad)    ---> NodeMCU D6 (GPIO12)
-  - Terminal 4 (Handheld Wand Loop) ---> Common GND Bus
-
---------------------------------------------------------------------------------
-3. ZERO PCB ASSEMBLY & SOLDERING CHECKLIST
---------------------------------------------------------------------------------
-1. Solder the two 15-pin female headers for the NodeMCU first (keep them
-   parallel by temporarily inserting the NodeMCU during tack-soldering, then
-   remove the NodeMCU before soldering the remaining pins).
-2. Solder the 8-pin female header for the 1.8" TFT, 4-pin screw terminal,
-   SPST switch, buzzer, 1x 100 Ohm resistor (TFT LED), 3x 220 Ohm resistors,
-   and 3x Red LEDs.
-3. Run the Common GND Bus with bare tinned copper wire; use insulated 24-26 AWG
-   wire (or resistor leg offcuts for short hops) for all signal and power nets.
-4. Before inserting the NodeMCU, use a multimeter in continuity mode to verify:
-   - No short between VIN (5V) and GND Bus.
-   - No short between 3V3 and GND Bus.
-5. USB Flashing Safety: Always switch the 5V ON/OFF switch to OFF and unplug
-   the NodeMCU from its female headers (or disconnect VIN & RX) before
-   connecting USB to your computer.
+2. SAFETY CHECKS
+----------------
+- RX (GPIO3) is completely unused on this TFT Zero PCB build!
+- Verify continuity (no short VIN/GND or 3V3/GND) before inserting NodeMCU.
+- USB Upload: turn 5V switch OFF and unplug NodeMCU/VIN before connecting USB.
 ================================================================================

@@ -1,22 +1,19 @@
 COMPONENTS REQUIRED - TIMED BUZZ WIRE GAME (NODEMCU ESP8266)
 ================================================================
 
-1. Electronics & Display
-- 1x NodeMCU ESP8266 Board (ESP-12E)
-- 1x MAX7219 8-Digit 7-Segment LED Display Module
-- 1x Passive Piezo Buzzer (3.3V / 5V)
-- 3x Red LEDs (5mm, strike indicators 1, 2, 3)
-- 3x 220 Ohm Resistors (1/4W, for the 3 Red LEDs)
-- 1x 1N4007 (or 1N4148) Diode (in series from NodeMCU VIN 5V to MAX7219 VCC; drops ~5V to ~4.3V so MAX7219 V_IH is ~3.0V < 3.3V ESP8266 GPIO)
-- 1x Solderless Breadboard
+1. Build A: MAX7219 Breadboard Build (buzz_wire_nodemcu.ino)
+- 1x NodeMCU ESP8266 (ESP-12E) + 1x Solderless Breadboard
+- 1x MAX7219 8-Digit 7-Segment Display + 1x 1N4007 Diode
+- 1x Passive Piezo Buzzer
+- 3x Green LEDs (5mm, 3 Lives) + 3x 220 Ohm Resistors (1/4W)
+- 5x F-M + 12x M-M Jumper Wires
 
-2. Buzz Wire Course & Wand
-- Thick bare copper wire (12–14 AWG) for the curved track
-- 2x Copper pads / plates for START and STOP zones
-- 1x Wire-loop wand (copper wire loop + insulated handle + flexible wire to GND)
+2. Build B: Minimized 1.8" TFT Zero PCB Build (buzz_wire_tft_nodemcu.ino)
+- 1x NodeMCU ESP8266 (socketed on 2x 15-pin female headers) + 1x 7x9 cm Zero PCB
+- 1x 1.8" ST7735 SPI TFT Display (8-pin female header) + 1x 220 Ohm Resistor (backlight)
+- 1x Passive Piezo Buzzer (no external LEDs or 1N4007 diode needed!)
+- 1x 4-pin Screw Terminal (Course & Wand)
 
-3. Power & Wiring
-- 5x Female-to-Male (F-M) Jumper Wires (for MAX7219 DIN, CLK, CS, VCC, GND to breadboard)
-- 12x Male-to-Male (M-M) Jumper Wires (1x NodeMCU GND->rail, 4x course/wand, 4x 3V3/LEDs, 2x buzzer, 1x power/switch)
-- 1x 5V DC Power Adapter (wired via ON/OFF switch to NodeMCU VIN and breadboard GND rail; USB power also works for testing)
-- 1x Simple ON/OFF Switch (inline on 5V Adapter (+) -> NodeMCU VIN)
+3. Shared Course & Power Parts (Both Builds)
+- Thick bare copper wire (12-14 AWG track) + 2x copper START/STOP pads + wand loop
+- 1x Regulated 5V DC Adapter (1A-2A) + 1x SPST ON/OFF Switch

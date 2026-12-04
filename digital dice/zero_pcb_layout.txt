@@ -1,0 +1,31 @@
+================================================================================
+DIGITAL DICE - ZERO PCB (PERFBOARD) LAYOUT GUIDE (NODEMCU ESP8266)
+================================================================================
+Board:   Single-sided Zero PCB (2.54 mm pitch, ~6 cm x 8 cm)
+MCU:     NodeMCU ESP8266 (socketed via 2x 15-pin female headers)
+
+1. POINT-TO-POINT SOLDERING MAP
+-------------------------------
+A. Power & Common GND Bus (tinned copper wire along bottom edge)
+   - 5V Adapter (-)  ---> Common GND Bus
+   - NodeMCU GND     ---> Common GND Bus
+   - 5V Adapter (+)  ---> SPST ON/OFF Switch ---> NodeMCU VIN (5V)
+
+B. 5161AS 7-Segment Display (10-Pin IC/Female Socket Rows, 5x2 top/bottom)
+   - Pin 3 / Pin 8 (COM) ---> Common GND Bus (pins 3 & 8 are internally tied)
+   - Seg a (Pin 7)  <--- 220 Ohm <--- NodeMCU D1 (GPIO5)
+   - Seg b (Pin 6)  <--- 220 Ohm <--- NodeMCU D2 (GPIO4)
+   - Seg c (Pin 4)  <--- 220 Ohm <--- NodeMCU D5 (GPIO14)
+   - Seg d (Pin 2)  <--- 220 Ohm <--- NodeMCU D6 (GPIO12)
+   - Seg e (Pin 1)  <--- 220 Ohm <--- NodeMCU D7 (GPIO13)
+   - Seg f (Pin 9)  <--- 220 Ohm <--- NodeMCU D0 (GPIO16)
+   - Seg g (Pin 10) <--- 220 Ohm <--- NodeMCU D8 (GPIO15)
+
+C. ROLL Push-Button (Onboard or 2-Pin Header)
+   - Pin 1 ---> NodeMCU D3 (GPIO0)   |   Pin 2 ---> Common GND Bus
+
+2. SAFETY CHECKS
+----------------
+- Never omit the 7x 220 Ohm resistors (protects ESP8266 ~12 mA/pin GPIO limit).
+- Do not hold ROLL (D3) while booting; turn 5V switch OFF and unplug NodeMCU/VIN before USB flash.
+================================================================================
