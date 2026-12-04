@@ -4,14 +4,16 @@ COMPONENTS REQUIRED - 4-WIRE NODEMCU BOMB DIFFUSER (MINIMIZED)
 1. Electronics & Indicators
 - 1x NodeMCU ESP8266 Board (ESP-12E)
 - 1x Solderless Breadboard
+- 1x TM1637 4-Digit 7-Segment Display Module (countdown timer)
 - 1x Passive Piezo Buzzer (mounted on breadboard under lid vent holes)
 - 1x Red LED + 1x Green LED (5mm, mounted on breadboard aligned to case holes)
 - 2x 220 Ohm Resistors (1/4W)
 - 1x Momentary Push-Button (panel-mount START button)
 
-2. Jumper Wires (Minimized: 16 total instead of 23)
-- 10x Female-to-Male (F-M) Jumper Wires
+2. Jumper Wires (20 total)
+- 14x Female-to-Male (F-M) Jumper Wires
      * 8x for W1-W4 and GND lid sockets (drops to 5x if 4 GND sockets share 1 riser)
+     * 4x for panel-mounted TM1637 Timer Display (VCC, GND, CLK, DIO)
      * 2x for panel-mounted START push-button (D7 and GND)
 - 6x Male-to-Male (M-M) Jumper Wires
      * 4x bright colors for top ejectable W1-W4 loops
@@ -22,5 +24,5 @@ COMPONENTS REQUIRED - 4-WIRE NODEMCU BOMB DIFFUSER (MINIMIZED)
 - 1x Simple ON/OFF Switch (2-pin SPST rear master power cutoff)
 
 4. Enclosure & Mounting
-- 1x Project Box / Enclosure (with drilled buzzer vent and 2 LED holes)
+- 1x Project Box / Enclosure (with drilled buzzer vent, timer window, and 2 LED holes)
 - Hot glue / double-sided tape
