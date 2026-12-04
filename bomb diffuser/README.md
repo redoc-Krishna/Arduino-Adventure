@@ -67,6 +67,8 @@ flowchart TD
 
 ## Uploading & Board Notes
 
-1. **Always turn the rear `ON/OFF` switch OFF** (and disconnect `5V` from `VIN`) before plugging the NodeMCU into a computer via USB.
-2. Open `bomb_defuser_nodemcu/bomb_defuser_nodemcu.ino` in Arduino IDE, select **NodeMCU 1.0 (ESP-12E Module)**, upload, and monitor at **`115200` baud**.
-3. **ESP-only board notes:** Works directly on **NodeMCU ESP8266**, **Wemos D1 Mini (ESP8266)**, or **ESP32 DevKit** variants. Keep `D3 (GPIO0)` unused and never wire a grounded pull-wire to `D4 (GPIO2)` or the ESP8266 won't boot. **ESP-01** only exposes 2–4 GPIOs and cannot drive this 8-pin build directly without an I/O expander (`PCF8574`).
+1. **Before plugging in USB:** Flip the rear `ON/OFF` switch **OFF**, disconnect the `5V` line from `VIN`, and **unplug `TM1637 DIO` from `RX (GPIO3)`** (since `RX` is shared with the USB-to-serial programmer during flashing).
+2. **Arduino IDE Setup:** Add `https://arduino.esp8266.com/stable/package_esp8266com_index.json` in *File → Preferences → Additional Boards Manager URLs*, install **esp8266** via *Tools → Board → Boards Manager*, then select **NodeMCU 1.0 (ESP-12E Module)**.
+3. Open `bomb_defuser_nodemcu/bomb_defuser_nodemcu.ino`, upload, reconnect `DIO → RX` (and `5V` if running off-USB), and open Serial Monitor at **`115200` baud**.
+4. **10-GPIO NodeMCU ESP8266 Notes:** This build uses all 10 available NodeMCU GPIOs (`D0–D8` and `RX`). `TM1637` pull-ups keep `D3 (GPIO0)` HIGH and the Active-LOW Green LED keeps `D4 (GPIO2)` HIGH at boot — never wire a grounded pull-wire to `D3` or `D4`, or the ESP8266 won't boot.
+5. **Board Specificity:** This sketch and breadboard layout are specific to the **NodeMCU ESP8266 (ESP-12E)** (`Serial.begin(115200, SERIAL_8N1, SERIAL_TX_ONLY)` frees `RX` for `TM1637 DIO`, and `D4` sits adjacent to `3V3` for the Green LED). **Wemos D1 Mini** lacks `D0`–`D8` + `3V3` pin-row parity, **ESP32** uses different GPIO mappings and `HardwareSerial` signatures, and **ESP-01** only exposes 2–4 GPIOs without an I/O expander (`PCF8574`).

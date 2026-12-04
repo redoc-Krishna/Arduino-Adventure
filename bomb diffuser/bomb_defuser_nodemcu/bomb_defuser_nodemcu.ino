@@ -15,11 +15,11 @@ const uint8_t DIGITS[10] = {0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f
 bool active = false;
 uint8_t safeWire = 0;
 int lastSec = -1;
-unsigned long startMs = 0, lastBeepMs = 0, openSince[4] = {0};
+unsigned long startMs = 0, lastBeepMs = 0, beepOffMs = 0, openSince[4] = {0};
 
 void tmDelay() { delayMicroseconds(5); }
 void tmStart() { digitalWrite(TM_DIO, LOW); tmDelay(); }
-void tmStop()  { digitalWrite(TM_DIO, LOW); tmDelay(); digitalWrite(TM_CLK, HIGH); tmDelay(); digitalWrite(TM_DIO, HIGH); }
+void tmStop()  { digitalWrite(TM_DIO, LOW); tmDelay(); digitalWrite(TM_CLK, HIGH); tmDelay(); digitalWrite(TM_DIO, HIGH); tmDelay(); }
 
 void tmWriteByte(uint8_t b) {
   for (uint8_t i = 0; i < 8; i++) {
@@ -28,12 +28,12 @@ void tmWriteByte(uint8_t b) {
     digitalWrite(TM_CLK, HIGH); tmDelay();
     b >>= 1;
   }
-  digitalWrite(TM_CLK, LOW); pinMode(TM_DIO, INPUT); tmDelay();
+  digitalWrite(TM_CLK, LOW); digitalWrite(TM_DIO, LOW); pinMode(TM_DIO, INPUT); tmDelay();
   digitalWrite(TM_CLK, HIGH); tmDelay();
-  digitalWrite(TM_CLK, LOW); pinMode(TM_DIO, OUTPUT);
+  digitalWrite(TM_CLK, LOW); tmDelay(); pinMode(TM_DIO, OUTPUT);
 }
 
-void tmShowTime(int totalSec, bool colon = true) {
+void tmShowTime(int totalSec, bool colon) {
   int m = totalSec / 60, s = totalSec % 60;
   uint8_t d[4] = {DIGITS[m / 10], (uint8_t)(DIGITS[m % 10] | (colon ? 0x80 : 0)), DIGITS[s / 10], DIGITS[s % 10]};
   tmStart(); tmWriteByte(0x40); tmStop();
@@ -63,6 +63,7 @@ bool startPressed() {
 
 void endGame(bool won, const char* msg) {
   active = false;
+  beepOffMs = 0;
   noTone(BUZZER);
   setLeds(!won, won);
   if (!won) tmShowTime(0, true);
@@ -114,6 +115,7 @@ void loop() {
       tone(BUZZER, 1800, 150);
       delay(200);
       startMs = lastBeepMs = millis();
+      beepOffMs = 0;
       lastSec = -1;
       active = true;
       Serial.println("BOMB ACTIVE! 60s countdown started.");
@@ -138,7 +140,10 @@ void loop() {
     lastBeepMs = now;
     setLeds(false, false);
     tone(BUZZER, freq, 70);
-    delay(75);
+    beepOffMs = now + 75UL;
+  }
+  if (beepOffMs && (long)(now - beepOffMs) >= 0) {
+    beepOffMs = 0;
     setLeds(true, false);
   }
 
