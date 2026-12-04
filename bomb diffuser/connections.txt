@@ -21,8 +21,8 @@ Join the 4 top GND sockets together inside the lid to a single shared GND F-M ri
 - Pin 1 -> NodeMCU D7 (GPIO13)
 - Pin 2 -> Breadboard (-) GND rail
 
-4. BUZZER & LEDS (BREADBOARD-MOUNTED -> 0 F-M WIRES)
-----------------------------------------------------
+4. BUZZER & LEDS (BREADBOARD-MOUNTED)
+--------------------------------------
 - Passive Buzzer (+): D8 (GPIO15) | (-): M-M -> GND rail
 - Red LED (ACTIVE):   D0 (GPIO16) -> 220 Ohm -> Red (+) -> Red (-) -> GND rail
 - Green LED (DEACT):  Adjacent 3V3 -> 220 Ohm -> Green (+) -> Green (-) -> D4 (GPIO2)
