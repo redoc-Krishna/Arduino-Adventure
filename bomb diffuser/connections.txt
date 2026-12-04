@@ -11,30 +11,37 @@ Each wire uses 2 F-M risers to two separate lid sockets, bridged on top by 1 M-M
 - Wire 3 (W3): D5 (GPIO14) -> F-M -> Lid W3 -> [M-M Loop] -> Lid GND -> F-M -> GND rail
 - Wire 4 (W4): D6 (GPIO12) -> F-M -> Lid W4 -> [M-M Loop] -> Lid GND -> F-M -> GND rail
 
-2. PANEL START BUTTON -> 2x F-M
+2. TM1637 4-DIGIT TIMER DISPLAY -> 4x F-M
+-----------------------------------------
+- VCC -> NodeMCU 3V3
+- GND -> Breadboard (-) GND rail
+- CLK -> NodeMCU D3 (GPIO0)
+- DIO -> NodeMCU RX (GPIO3)
+
+3. PANEL START BUTTON -> 2x F-M
 -------------------------------
 - Button Pin 1 -> NodeMCU D7 (GPIO13)
 - Button Pin 2 -> Breadboard GND rail
 
-3. BREADBOARD-MOUNTED BUZZER & LEDS -> 0 F-M WIRES
+4. BREADBOARD-MOUNTED BUZZER & LEDS -> 0 F-M WIRES
 --------------------------------------------------
 Plug directly onto the internal breadboard aligned beneath case holes:
 - Passive Buzzer (+): NodeMCU D8 (GPIO15) row | (-): 1x M-M -> GND rail
 - Red LED (ACTIVE):   NodeMCU D0 (GPIO16) -> 220 Ohm -> Red (+) -> Red (-) -> GND rail
 - Green LED (DEACT):  Adjacent 3V3 pin -> 220 Ohm -> Green (+) -> Green (-) -> D4 (GPIO2)
 
-4. INTERNAL BREADBOARD GROUND -> 1x M-M
+5. INTERNAL BREADBOARD GROUND -> 1x M-M
 ---------------------------------------
 - NodeMCU GND -> 1x M-M -> Breadboard (-) GND rail
 
-5. DIRECT 5V ADAPTER & REAR POWER SWITCH
+6. DIRECT 5V ADAPTER & REAR POWER SWITCH
 ----------------------------------------
 - 5V Adapter (+) -> Rear ON/OFF Switch -> NodeMCU VIN
 - 5V Adapter (-) -> Breadboard (-) GND rail
 
-6. IMPORTANT NOTES
+7. IMPORTANT NOTES
 ------------------
-- Keep D3 (GPIO0) unused and never wire a grounded pull-wire to D4 (GPIO2).
-- Turn the Rear ON/OFF Switch OFF (and unplug 5V from VIN) before USB flashing.
+- Never wire a grounded pull-wire to D4 (GPIO2) or hold D3 (GPIO0) LOW at boot.
+- Turn the Rear ON/OFF Switch OFF (and unplug 5V from VIN and DIO from RX) before USB flashing.
 - Compatible ESP boards: NodeMCU ESP8266 (used here), Wemos D1 Mini, or ESP32 DevKit.
   ESP-01 only exposes 2-4 GPIOs (3.3V-only, boot-sensitive) and needs an I/O expander.

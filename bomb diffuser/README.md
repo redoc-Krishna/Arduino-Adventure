@@ -1,10 +1,8 @@
 # Bomb Diffuser Game (NodeMCU ESP8266)
 
-A 4-wire, 1-minute countdown bomb-defusal prop built around a **NodeMCU ESP8266**, concealed inside a finished enclosure with top-ejectable jumper wire bridges, distinct passive-buzzer sound cues, two status LEDs, and direct 5V adapter power.
+A 4-wire, 1-minute countdown bomb-defusal prop built around a **NodeMCU ESP8266**, concealed inside a finished enclosure with top-ejectable jumper wire bridges, a **TM1637 4-digit countdown timer**, distinct passive-buzzer sound cues, two status LEDs, and direct 5V adapter power.
 
 ![Bomb Diffuser Prototype](bomb_diffuser_concept.jpg)
-
-> *Note: The 4-digit `00:45` display in the concept image is an optional visual add-on; the core build uses the Serial Monitor (`115200` baud), passive buzzer tones, and the Red/Green LEDs.*
 
 ---
 
@@ -55,13 +53,14 @@ flowchart TD
 | **Wire 3 (`W3`)** | `D5` (`GPIO14`) | `D5` → F–M riser → Top `W3` socket → `M–M` loop → Top `GND` socket → F–M riser → `GND` |
 | **Wire 4 (`W4`)** | `D6` (`GPIO12`) | `D6` → F–M riser → Top `W4` socket → `M–M` loop → Top `GND` socket → F–M riser → `GND` |
 | **`START` Push-Button** | `D7` (`GPIO13`) | `D7` ↔ Push-Button ↔ `GND` (`INPUT_PULLUP`) |
+| **TM1637 Timer Display** | `D3` (`GPIO0`), `RX` (`GPIO3`) | `CLK` → `D3`, `DIO` → `RX`, `VCC` → `3V3`, `GND` → `GND` |
 | **Passive Buzzer** | `D8` (`GPIO15`) | `(+)` on `D8`, `(-)` to `GND` rail (seated on breadboard under lid vents) |
 | **Red `ACTIVE` LED** | `D0` (`GPIO16`) | `D0` → `220 Ω` → LED `(+)` → `GND` rail (on breadboard behind front hole) |
 | **Green `DEACTIVATED` LED** | `D4` (`GPIO2`) | Adjacent `3V3` → `220 Ω` → LED `(+)` → `D4` (Active `LOW`, boot-safe) |
 | **5V Power + Cutoff** | `VIN` / `GND` | `5V Adapter (+)` → Rear `ON/OFF` Switch → `VIN`; `5V Adapter (-)` → `GND` |
 
 ### Jumper Wire Summary (Minimized)
-- **10× Female-to-Male (`F–M`):** `8×` for `W1–W4` and `GND` lid sockets *(or `5×` if the 4 top `GND` sockets share 1 riser)*, `2×` for the panel `START` button (`D7` and `GND`).
+- **14× Female-to-Male (`F–M`):** `8×` for `W1–W4` and `GND` lid sockets *(or `5×` if the 4 top `GND` sockets share 1 riser)*, `4×` for the TM1637 timer display (`VCC`, `GND`, `CLK`, `DIO`), `2×` for the panel `START` button (`D7` and `GND`).
 - **6× Male-to-Male (`M–M`):** `4×` colored loops on top (`W1–W4`), `2×` internal `GND` rail hops (`NodeMCU GND` & `Buzzer (-)`). *(Mounting the buzzer and LEDs straight onto the internal breadboard behind case holes saves 6 F–M wires.)*
 
 ---
