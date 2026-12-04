@@ -1,33 +1,40 @@
 CONNECTIONS - TIMED BUZZ WIRE GAME (NODEMCU ESP8266)
 ====================================================
 
-1. BUZZ WIRE COURSE & WAND (INPUT_PULLUP)
+1. POWER & COMMON GROUND
+-----------------------
+- NodeMCU GND        -> Breadboard (-) GND rail
+- 5V Adapter (+)     -> ON/OFF Switch -> NodeMCU VIN (5V)
+- 5V Adapter (-)     -> Breadboard (-) GND rail
+
+2. BUZZ WIRE COURSE & WAND (INPUT_PULLUP)
 -----------------------------------------
-- Handheld Wand Loop -> NodeMCU GND (flexible wire)
+- Handheld Wand Loop -> Breadboard (-) GND rail (flexible wire)
 - START Copper Pad   -> NodeMCU D1 (GPIO5)
 - Curved Wire Track  -> NodeMCU D2 (GPIO4)
 - STOP Copper Pad    -> NodeMCU D5 (GPIO14)
 
-2. MAX7219 8-DIGIT 7-SEGMENT DISPLAY
-------------------------------------
-- VCC -> NodeMCU VIN (5V)
-- GND -> Breadboard GND rail
+3. MAX7219 8-DIGIT 7-SEGMENT DISPLAY (4-DIGIT SS.cc READOUT)
+------------------------------------------------------------
+- VCC -> NodeMCU VIN (5V) via 1N4007 (or 1N4148) Diode in series
+         (anode to VIN, cathode/band to MAX7219 VCC; drops ~5V to ~4.3V
+          so V_IH ~3.0V < 3.3V ESP8266 GPIO!)
+- GND -> Breadboard (-) GND rail
 - DIN -> NodeMCU D7 (GPIO13)
 - CLK -> NodeMCU D6 (GPIO12)
 - CS  -> NodeMCU D0 (GPIO16)
 
-3. PASSIVE PIEZO BUZZER
+4. PASSIVE PIEZO BUZZER
 -----------------------
 - Buzzer (+) -> NodeMCU D8 (GPIO15)
-- Buzzer (-) -> Breadboard GND rail
+- Buzzer (-) -> Breadboard (-) GND rail
 
-4. 3 RED STRIKE LEDS (Boot-Safe Active LOW)
+5. 3 RED STRIKE LEDS (Boot-Safe Active LOW)
 -------------------------------------------
-- LED 1 (Strike 1): 3V3 -> 220 Ohm -> LED1 (+) -> LED1 (-) -> NodeMCU D3 (GPIO0)
-- LED 2 (Strike 2): 3V3 -> 220 Ohm -> LED2 (+) -> LED2 (-) -> NodeMCU D4 (GPIO2)
-- LED 3 (Strike 3): 3V3 -> 220 Ohm -> LED3 (+) -> LED3 (-) -> NodeMCU RX (GPIO3)
+- LED 1 (Strike 1): NodeMCU 3V3 -> 220 Ohm -> LED1 (+) -> LED1 (-) -> NodeMCU D3 (GPIO0)
+- LED 2 (Strike 2): NodeMCU 3V3 -> 220 Ohm -> LED2 (+) -> LED2 (-) -> NodeMCU D4 (GPIO2)
+- LED 3 (Strike 3): NodeMCU 3V3 -> 220 Ohm -> LED3 (+) -> LED3 (-) -> NodeMCU RX (GPIO3)
 
-5. 5V POWER & FLASHING NOTE
+6. USB FLASHING SAFETY NOTE
 ---------------------------
-- 5V Adapter (+) -> ON/OFF Switch -> NodeMCU VIN | (-) -> GND rail
-- Turn ON/OFF switch OFF and unplug RX/VIN before uploading code via USB.
+- Turn the 5V ON/OFF switch OFF and unplug RX (GPIO3) and VIN before uploading code via USB.

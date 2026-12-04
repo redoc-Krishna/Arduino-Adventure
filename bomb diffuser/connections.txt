@@ -43,5 +43,6 @@ Plug directly onto the internal breadboard aligned beneath case holes:
 ------------------
 - Never wire a grounded pull-wire to D4 (GPIO2) or hold D3 (GPIO0) LOW at boot.
 - Turn the Rear ON/OFF Switch OFF (and unplug 5V from VIN and DIO from RX) before USB flashing.
-- Compatible ESP boards: NodeMCU ESP8266 (used here), Wemos D1 Mini, or ESP32 DevKit.
-  ESP-01 only exposes 2-4 GPIOs (3.3V-only, boot-sensitive) and needs an I/O expander.
+- Built specifically for NodeMCU ESP8266 (ESP-12E): uses all 10 GPIOs (D0-D8 + RX),
+  ESP8266 SERIAL_TX_ONLY to free RX for TM1637 DIO, and NodeMCU D4/3V3 pin adjacency.
+  Wemos D1 Mini, ESP32 DevKit, or ESP-01 (2-4 GPIOs) require pin/code/wiring changes.

@@ -19,10 +19,15 @@ COMPONENTS REQUIRED - 4-WIRE NODEMCU BOMB DIFFUSER (MINIMIZED)
      * 4x bright colors for top ejectable W1-W4 loops
      * 2x for internal breadboard GND hops (NodeMCU GND -> rail, Buzzer -> rail)
 
-3. Power Supply & Switch
+3. Power Supply, Switch & Leads
 - 1x 5V DC Power Adapter (1A-2A regulated 5V output)
 - 1x Simple ON/OFF Switch (2-pin SPST rear master power cutoff)
+- 2x Hookup leads / pigtails (22 AWG or spare jumper leads for 5V (+) -> Switch -> VIN and 5V (-) -> GND rail)
 
 4. Enclosure & Mounting
-- 1x Project Box / Enclosure (with drilled buzzer vent, timer window, and 2 LED holes)
+- 1x Project Box / Enclosure with cutouts:
+     * 8x top wire holes (for W1-W4 and GND lid sockets)
+     * 1x panel hole for START push-button
+     * 1x rear cutout for ON/OFF switch and 5V adapter lead
+     * 1x timer window, 2x 5mm LED holes, and buzzer vent holes
 - Hot glue / double-sided tape

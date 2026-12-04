@@ -3,7 +3,7 @@ COMPONENTS REQUIRED - DIGITAL DICE (NODEMCU ESP8266)
 
 1. Electronics & Display
 - 1x NodeMCU ESP8266 Board (ESP-12E)
-- 1x Compact Mini or Half-Size Solderless Breadboard (recommended for compact build)
+- 1x Half-Size (400-point) Solderless Breadboard (provides power rails and rows for 7 segment resistors)
 - 1x 1-Digit Common-Cathode 7-Segment LED Display (5161AS)
 - 7x 220 Ohm Resistors (1/4W) - 1 for each segment a-g
 - 1x Momentary Tactile Push-Button (panel-mount ROLL button)
@@ -20,5 +20,5 @@ COMPONENTS REQUIRED - DIGITAL DICE (NODEMCU ESP8266)
 - 1x Simple ON/OFF Switch (2-pin SPST switch for the rear master power cutoff)
 
 4. Enclosure & Mounting
-- 1x Compact Slim Project Box / Enclosure (sized for NodeMCU + mini/half-size breadboard)
+- 1x Compact Slim Project Box / Enclosure (sized for NodeMCU + half-size (400-point) breadboard)
 - Hot glue / double-sided tape / heat-shrink tubing or electrical tape

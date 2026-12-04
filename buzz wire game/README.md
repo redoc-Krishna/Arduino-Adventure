@@ -12,6 +12,11 @@ An ESP8266 port of the timed Buzz Wire skill game ([reference video](https://www
 ![Buzz Wire Circuit Diagram](buzz_wire_circuit.png)
 
 ## How to Play
-1. Touch the **START pad** (`D1`) with the grounded wire-loop wand to start the timer.
-2. Guide the loop along the copper track (`D2`) without touching it—each touch lights up a Red Strike LED (`1` → `2` → `3` on `D3`, `D4`, `RX`). **3rd touch = Game Over.**
-3. Reach the **STOP pad** (`D5`) to freeze your time (`SS.cc`) and save Top-3 fastest times in `EEPROM`.
+1. Power the board using the **5V DC adapter** via the inline **ON/OFF switch** to `VIN`/`GND` (or via USB for testing).
+2. Touch the **START pad** (`D1`) with the grounded wire-loop wand to start the timer.
+3. Guide the loop along the copper track (`D2`) without touching it—each touch lights up a Red Strike LED (`1` → `2` → `3` on `D3`, `D4`, `RX`). **3rd touch = Game Over.**
+4. Reach the **STOP pad** (`D5`) to freeze your time (`SS.cc`, clamped at `99.99s`) and save Top-3 fastest times in `EEPROM`. Whenever you beat a Top-3 record, the new rank and time print to the **Serial Monitor (`115200` baud)**.
+
+## Important Hardware & Flashing Notes
+- **MAX7219 Level Compatibility**: Place a **1N4007 (or 1N4148) diode** in series between NodeMCU `VIN` (`5V`) and MAX7219 `VCC` (anode to `VIN`, cathode band to `VCC`). This drops `~5V` to `~4.3V`, keeping MAX7219's `V_IH` (`~3.0V`) safely below the ESP8266's `3.3V` GPIO output.
+- **USB Flashing Safety**: Always turn the 5V ON/OFF switch **OFF** and **unplug `RX` (LED 3) and `VIN`** before uploading code via USB.

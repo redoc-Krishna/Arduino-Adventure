@@ -1,6 +1,6 @@
 # Digital Dice (NodeMCU ESP8266 — 1-in-10 Lucky Six)
 
-A push-button digital dice built on **NodeMCU ESP8266** inside a **compact slim enclosure** (mini/half-size breadboard) with a **1-digit Common-Cathode 7-segment display (`5161AS`)**, a **`ROLL` push-button**, and direct 5V adapter power. Unlike standard `1/6` odds, a shuffled 10-roll bag guarantees **`6` appears once in every 10 rolls** at an unpredictable turn.
+A push-button digital dice built on **NodeMCU ESP8266** inside a **compact slim enclosure** (half-size 400-point breadboard) with a **1-digit Common-Cathode 7-segment display (`5161AS`)**, a **`ROLL` push-button**, and direct 5V adapter power. Unlike standard `1/6` odds, a shuffled 10-roll bag guarantees **`6` appears once in every 10 rolls** at an unpredictable turn.
 
 ![Digital Dice Prototype](digital_dice_concept.jpg)
 
@@ -59,7 +59,7 @@ flowchart TD
 ### Jumper Wire & Build Summary
 - **10× Female-to-Male (`F–M`):** `8×` for panel-mounted 7-segment display (`a–g` + `COM` to `GND`), `2×` for `ROLL` push-button (`D3` and `GND`).
 - **4× Male-to-Male (`M–M`):** internal breadboard routing (`GND` rail, `VIN` distribution, and pin hops).
-- **Compact Layout:** uses `7× 220 Ω` segment resistors on a compact mini/half-size breadboard inside a compact slim enclosure.
+- **Compact Layout:** uses `7× 220 Ω` segment resistors on a half-size (400-point) breadboard inside a compact slim enclosure.
 
 ---
 

@@ -8,7 +8,7 @@
  *   Stop Pad   -> D5 (GPIO14)
  *
  * MAX7219 8-Digit 7-Segment Display (no external library needed):
- *   DIN -> D7 (GPIO13), CLK -> D6 (GPIO12), CS -> D0 (GPIO16), VCC -> VIN (5V), GND -> GND
+ *   DIN -> D7 (GPIO13), CLK -> D6 (GPIO12), CS -> D0 (GPIO16), VCC -> VIN (5V) via 1N4007 diode (~4.3V), GND -> GND
  *
  * Outputs:
  *   Passive Buzzer  -> D8 (GPIO15) (+) / GND (-)
@@ -27,7 +27,11 @@ enum State { IDLE, PLAYING, GAME_OVER, WIN };
 State state = IDLE;
 
 uint8_t strikes = 0;
-unsigned long startMs = 0, lastTouchMs = 0, lastDispMs = 0;
+unsigned long startMs = 0, lastDispMs = 0;
+bool trackLatched = false, trackChanging = false;
+unsigned long trackChangeMs = 0;
+bool stopPending = false;
+unsigned long stopPressMs = 0;
 uint32_t bestTimes[3] = {999999, 999999, 999999};
 
 void maxSend(uint8_t reg, uint8_t data) {
@@ -37,22 +41,23 @@ void maxSend(uint8_t reg, uint8_t data) {
   digitalWrite(MAX_CS, HIGH);
 }
 
-void maxInit() {
-  maxSend(0x09, 0xFF); // Code B decode for all 8 digits
-  maxSend(0x0A, 0x07); // Medium brightness
-  maxSend(0x0B, 0x07); // Scan all 8 digits
-  maxSend(0x0C, 0x01); // Normal operation
-  maxSend(0x0F, 0x00); // Display test off
-}
-
 void showTimeMs(uint32_t ms) {
-  if (ms > 999999UL) ms = 999999UL;
-  uint32_t cs = ms / 10; // centiseconds (SS.cc)
+  if (ms > 99990UL) ms = 99990UL;
+  uint32_t cs = ms / 10; // centiseconds (SS.cc, max 99.99)
   maxSend(1, cs % 10);
   maxSend(2, (cs / 10) % 10);
   maxSend(3, ((cs / 100) % 10) | 0x80); // decimal point
   maxSend(4, (cs / 1000) % 10);
   for (uint8_t d = 5; d <= 8; d++) maxSend(d, 0x0F); // blank upper digits
+}
+
+void maxInit() {
+  maxSend(0x0F, 0x00); // Display test off
+  maxSend(0x09, 0xFF); // Code B decode for all 8 digits
+  maxSend(0x0A, 0x07); // Medium brightness
+  maxSend(0x0B, 0x07); // Scan all 8 digits
+  showTimeMs(0);       // Zero/blank digits before turning display on
+  maxSend(0x0C, 0x01); // Normal operation
 }
 
 void setStrikes(uint8_t count) {
@@ -107,8 +112,12 @@ void loop() {
       if (digitalRead(START_PIN) == LOW) {
         strikes = 0;
         setStrikes(0);
-        startMs = now;
-        lastTouchMs = 0;
+        startMs = millis();
+        lastDispMs = startMs;
+        trackLatched = false;
+        trackChanging = false;
+        stopPending = false;
+        showTimeMs(0);
         state = PLAYING;
         tone(BUZZER, 1500, 120);
         Serial.println("GO! Navigate to STOP pad (max 2 touches)!");
@@ -124,34 +133,53 @@ void loop() {
     showTimeMs(now - startMs);
   }
 
-  // Check wire track touch (350ms cooldown so one bump = 1 strike)
-  if (digitalRead(TRACK_PIN) == LOW && (now - lastTouchMs >= 350)) {
-    lastTouchMs = now;
-    strikes++;
-    setStrikes(strikes);
-    Serial.printf("BUZZ! Strike %d/3\n", strikes);
+  // Edge-triggered + 30ms debounced wire track touch (require release before next strike)
+  bool trackLow = (digitalRead(TRACK_PIN) == LOW);
+  if (trackLow != trackLatched) {
+    if (!trackChanging) {
+      trackChanging = true;
+      trackChangeMs = now;
+    } else if (now - trackChangeMs >= 30) {
+      trackLatched = trackLow;
+      trackChanging = false;
+      if (trackLatched) {
+        strikes++;
+        setStrikes(strikes);
+        Serial.printf("BUZZ! Strike %d/3\n", strikes);
 
-    if (strikes >= 3) {
-      state = GAME_OVER;
-      tone(BUZZER, 300, 600);
-      Serial.println("GAME OVER (3 strikes)! Touch START pad to retry.");
-      return;
-    } else {
-      tone(BUZZER, 500, 180);
+        if (strikes >= 3) {
+          state = GAME_OVER;
+          tone(BUZZER, 300, 600);
+          Serial.println("GAME OVER (3 strikes)! Touch START pad to retry.");
+          return;
+        } else {
+          tone(BUZZER, 500, 180);
+        }
+      }
     }
+  } else {
+    trackChanging = false;
   }
 
-  // Check STOP pad
+  // Check STOP pad (30ms debounce)
   if (digitalRead(STOP_PIN) == LOW) {
-    uint32_t finalMs = now - startMs;
-    state = WIN;
-    showTimeMs(finalMs);
-    Serial.printf("FINISHED in %.2fs!\n", finalMs / 1000.0);
-    saveScore(finalMs);
-    const int chime[] = {523, 659, 784, 1047};
-    for (int f : chime) { tone(BUZZER, f, 120); delay(140); }
-    noTone(BUZZER);
-    Serial.println("Touch START pad to play again.");
+    if (!stopPending) {
+      stopPending = true;
+      stopPressMs = now;
+    } else if (now - stopPressMs >= 30) {
+      stopPending = false;
+      uint32_t finalMs = now - startMs;
+      state = WIN;
+      showTimeMs(finalMs);
+      Serial.printf("FINISHED in %.2fs!\n", finalMs / 1000.0);
+      saveScore(finalMs);
+      const int chime[] = {523, 659, 784, 1047};
+      for (int f : chime) { tone(BUZZER, f, 120); delay(140); }
+      noTone(BUZZER);
+      Serial.println("Touch START pad to play again.");
+    }
+  } else {
+    stopPending = false;
   }
 
   yield();

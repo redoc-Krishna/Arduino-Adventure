@@ -183,7 +183,11 @@ void setup() {
   pinMode(ROLL_BTN_PIN, INPUT_PULLUP);
 
   showDigit(0);  // Show '-' until first button press
+#if USE_EXACT_10_CYCLE
   Serial.println("\n--- DIGITAL DICE READY (6 appears every 10 rolls) ---");
+#else
+  Serial.println("\n--- DIGITAL DICE READY (6 has 10% chance per roll) ---");
+#endif
   Serial.println("Press Roll button on D3 to roll 1-6.");
 }
 
