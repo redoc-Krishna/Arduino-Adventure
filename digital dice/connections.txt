@@ -35,7 +35,7 @@ Connect each segment pin through its own 220 Ohm resistor (7x 220 Ohm total):
 - 4x Male-to-Male (M-M) Jumper Wires:
   * Internal breadboard routing (GND rail, VIN distribution, and pin hops)
 - Compact Enclosure Fit:
-  * Built on a compact mini/half-size breadboard inside a compact slim enclosure
+  * Built on a half-size (400-point) breadboard inside a compact slim enclosure
     with only the 7-segment display and ROLL button on the front/top face.
 
 5. IMPORTANT NOTES
