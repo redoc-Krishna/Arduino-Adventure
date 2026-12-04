@@ -1,19 +1,21 @@
-COMPONENTS REQUIRED - TIMED BUZZ WIRE GAME (NODEMCU ESP8266)
-================================================================
+COMPONENTS REQUIRED - BUZZ WIRE GAME (MAX7219 BREADBOARD BUILD)
+==================================================================
+(For the 1.8" TFT Zero PCB build, see buzz_wire_tft_nodemcu/components_required.txt.)
 
-1. Build A: MAX7219 Breadboard Build (buzz_wire_nodemcu.ino)
-- 1x NodeMCU ESP8266 (ESP-12E) + 1x Solderless Breadboard
-- 1x MAX7219 8-Digit 7-Segment Display + 1x 1N4007 Diode
+1. Electronics & Display
+- 1x NodeMCU ESP8266 Board (ESP-12E)
+- 1x Solderless Breadboard
+- 1x MAX7219 8-Digit 7-Segment LED Display Module
+- 1x 1N4007 (or 1N4148) Diode (VIN 5V -> MAX7219 VCC ~4.3V)
 - 1x Passive Piezo Buzzer
-- 3x Green LEDs (5mm, 3 Lives) + 3x 220 Ohm Resistors (1/4W)
-- 5x F-M + 12x M-M Jumper Wires
+- 3x Green LEDs (5mm, 3 Lives)
+- 3x 220 Ohm Resistors (1/4W, for the 3 Green LEDs)
 
-2. Build B: Minimized 1.8" TFT Zero PCB Build (buzz_wire_tft_nodemcu.ino)
-- 1x NodeMCU ESP8266 (socketed on 2x 15-pin female headers) + 1x 7x9 cm Zero PCB
-- 1x 1.8" ST7735 SPI TFT Display (8-pin female header) + 1x 220 Ohm Resistor (backlight)
-- 1x Passive Piezo Buzzer (no external LEDs or 1N4007 diode needed!)
-- 1x 4-pin Screw Terminal (Course & Wand)
+2. Buzz Wire Course & Wand
+- Thick bare copper wire (12-14 AWG) for the curved track
+- 2x Copper pads / plates for START and STOP zones
+- 1x Wire-loop wand (copper wire loop + insulated handle + flexible wire to GND)
 
-3. Shared Course & Power Parts (Both Builds)
-- Thick bare copper wire (12-14 AWG track) + 2x copper START/STOP pads + wand loop
-- 1x Regulated 5V DC Adapter (1A-2A) + 1x SPST ON/OFF Switch
+3. Power & Wiring
+- 5x Female-to-Male (F-M) + 12x Male-to-Male (M-M) Jumper Wires
+- 1x Regulated 5V DC Power Adapter (1A-2A) + 1x 2-Pin SPST ON/OFF Switch
