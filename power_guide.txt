@@ -1,0 +1,70 @@
+================================================================================
+ESP8266 (NodeMCU) POWER GUIDE — ARDUINO ADVENTURE
+================================================================================
+Projects covered:
+  1. Bomb Diffuser  (bomb diffuser/)
+  2. Digital Dice   (digital dice/)
+  3. Buzz Wire Game (buzz wire game/)
+
+--------------------------------------------------------------------------------
+1. WHY YOU SHOULD NOT POWER THE ENTIRE PROJECT THROUGH THE ESP8266
+--------------------------------------------------------------------------------
+- Onboard 3.3V Regulator Limits (Overheating & Brownouts):
+  The NodeMCU ESP8266 steps 5V (from USB or VIN) down to 3.3V using a small
+  onboard linear voltage regulator (typically an AMS1117-3.3). Because the
+  ESP8266 CPU and Wi-Fi radio draw high peak current bursts (~170-300 mA+),
+  the small PCB-mounted regulator has very little thermal headroom left.
+  Drawing power for multiple LEDs, multi-digit displays, and a buzzer directly
+  from the 3V3 pin can overheat the regulator, cause voltage sag (brownouts),
+  and trigger random ESP8266 resets.
+
+- GPIO Pin Current Limits:
+  Each ESP8266 GPIO pin operates at 3.3V logic and is rated for ~12 mA max.
+  Driving LEDs or 7-segment display segments without 220 ohm current-limiting
+  resistors—or sinking/sourcing too much total current across GPIOs—can
+  permanently damage the ESP8266 pins.
+
+- High-Draw 5V Modules (MAX7219):
+  Displays like the 8-digit MAX7219 in the Buzz Wire Game pull significant
+  current when multiple digits/segments light up simultaneously. Running it
+  from the ESP8266 3V3 pin overloads the onboard regulator.
+
+--------------------------------------------------------------------------------
+2. HOW TO POWER ALL PROJECTS SAFELY (EXTERNAL 5V ADAPTER)
+--------------------------------------------------------------------------------
+Use a regulated 5V DC adapter (1A-2A) wired through a rear ON/OFF switch:
+
+  [5V DC Adapter (+)] ---> [2-pin SPST Rear ON/OFF Switch] ---> [NodeMCU VIN]
+  [5V DC Adapter (-)] ---------------------------------------> [Breadboard (-) GND Rail]
+  [NodeMCU GND]       ---------------------------------------> [Breadboard (-) GND Rail]
+
+Key Rules:
+  1. Common Ground: Always connect the 5V adapter (-), NodeMCU GND, and all
+     module/LED/buzzer grounds to the same common GND rail.
+  2. Current-Limiting Resistors: Always use 220 ohm resistors on LEDs and
+     7-segment display lines driven by ESP8266 GPIOs.
+  3. Project-Specific Power Distribution:
+     - Bomb Diffuser:
+       * NodeMCU powered via VIN (5V) / GND.
+       * TM1637 display (light draw) powered from 3V3.
+       * Red & Green LEDs driven through 220 ohm resistors; buzzer on D8.
+     - Digital Dice:
+       * NodeMCU powered via VIN (5V) / GND.
+       * 5161AS common-cathode 7-segment display driven via 7x 220 ohm
+         resistors on GPIOs D1, D2, D5, D6, D7, D0, D8.
+     - Buzz Wire Game:
+       * NodeMCU powered via VIN (5V) / GND.
+       * MAX7219 VCC powered from VIN (5V) through a 1N4007 diode (~4.3V).
+         This keeps the high display current off the 3V3 regulator while
+         lowering VCC enough for 3.3V ESP8266 GPIOs to meet V_IH reliably.
+       * 3 Strike LEDs on 3V3 through 220 ohm resistors; buzzer on D8.
+
+--------------------------------------------------------------------------------
+3. USB FLASHING SAFETY RULES
+--------------------------------------------------------------------------------
+Before plugging the NodeMCU into your PC/laptop via USB to upload code:
+  1. Flip the rear ON/OFF switch to OFF.
+  2. Disconnect the external 5V adapter from VIN so two 5V sources are never
+     connected simultaneously.
+  3. Disconnect any peripherals connected to RX (if applicable) during upload.
+================================================================================
