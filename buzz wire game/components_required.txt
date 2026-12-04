@@ -1,0 +1,19 @@
+COMPONENTS REQUIRED - TIMED BUZZ WIRE GAME (NODEMCU ESP8266)
+================================================================
+
+1. Electronics & Display
+- 1x NodeMCU ESP8266 Board (ESP-12E)
+- 1x MAX7219 8-Digit 7-Segment LED Display Module
+- 1x Passive Piezo Buzzer (3.3V / 5V)
+- 3x Red LEDs (5mm, strike indicators 1, 2, 3)
+- 3x 220 Ohm Resistors (1/4W, for the 3 Red LEDs)
+- 1x Solderless Breadboard
+
+2. Buzz Wire Course & Wand
+- Thick bare copper wire (12–14 AWG) for the curved track
+- 2x Copper pads / plates for START and STOP zones
+- 1x Wire-loop wand (copper wire loop + insulated handle + flexible wire to GND)
+
+3. Power & Wiring
+- Jumper wires (F-M for MAX7219/pads/LEDs, M-M for breadboard rails)
+- 1x 5V DC Power Adapter (or USB power) + 1x Simple ON/OFF Switch

@@ -1,0 +1,33 @@
+CONNECTIONS - TIMED BUZZ WIRE GAME (NODEMCU ESP8266)
+====================================================
+
+1. BUZZ WIRE COURSE & WAND (INPUT_PULLUP)
+-----------------------------------------
+- Handheld Wand Loop -> NodeMCU GND (flexible wire)
+- START Copper Pad   -> NodeMCU D1 (GPIO5)
+- Curved Wire Track  -> NodeMCU D2 (GPIO4)
+- STOP Copper Pad    -> NodeMCU D5 (GPIO14)
+
+2. MAX7219 8-DIGIT 7-SEGMENT DISPLAY
+------------------------------------
+- VCC -> NodeMCU VIN (5V)
+- GND -> Breadboard GND rail
+- DIN -> NodeMCU D7 (GPIO13)
+- CLK -> NodeMCU D6 (GPIO12)
+- CS  -> NodeMCU D0 (GPIO16)
+
+3. PASSIVE PIEZO BUZZER
+-----------------------
+- Buzzer (+) -> NodeMCU D8 (GPIO15)
+- Buzzer (-) -> Breadboard GND rail
+
+4. 3 RED STRIKE LEDS (Boot-Safe Active LOW)
+-------------------------------------------
+- LED 1 (Strike 1): 3V3 -> 220 Ohm -> LED1 (+) -> LED1 (-) -> NodeMCU D3 (GPIO0)
+- LED 2 (Strike 2): 3V3 -> 220 Ohm -> LED2 (+) -> LED2 (-) -> NodeMCU D4 (GPIO2)
+- LED 3 (Strike 3): 3V3 -> 220 Ohm -> LED3 (+) -> LED3 (-) -> NodeMCU RX (GPIO3)
+
+5. 5V POWER & FLASHING NOTE
+---------------------------
+- 5V Adapter (+) -> ON/OFF Switch -> NodeMCU VIN | (-) -> GND rail
+- Turn ON/OFF switch OFF and unplug RX/VIN before uploading code via USB.
