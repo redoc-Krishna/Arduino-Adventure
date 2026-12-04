@@ -21,9 +21,9 @@ CONNECTIONS - TIMED BUZZ WIRE GAME (MAX7219 BREADBOARD BUILD)
 - GND -> Breadboard (-) GND rail
 - DIN -> D7 (GPIO13) | CLK -> D6 (GPIO12) | CS -> D0 (GPIO16)
 
-4. BUZZER & 3 GREEN LIFE LEDs (Active LOW: Start ALL ON, Turn OFF 1/Touch)
---------------------------------------------------------------------------
-- Buzzer (+) -> D8 (GPIO15) | Buzzer (-) -> Breadboard (-) GND rail
+4. MH-FMD 3-PIN ACTIVE BUZZER & 3 GREEN LIFE LEDs (Active LOW)
+--------------------------------------------------------------
+- Buzzer: VCC -> 3V3 | GND -> Breadboard (-) GND rail | I/O -> D8 (GPIO15)
 - Life 1: NodeMCU 3V3 -> 220 Ohm -> Green LED1 (+) -> LED1 (-) -> D3 (GPIO0)
 - Life 2: NodeMCU 3V3 -> 220 Ohm -> Green LED2 (+) -> LED2 (-) -> D4 (GPIO2)
 - Life 3: NodeMCU 3V3 -> 220 Ohm -> Green LED3 (+) -> LED3 (-) -> RX (GPIO3)

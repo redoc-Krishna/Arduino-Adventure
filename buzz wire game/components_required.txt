@@ -7,9 +7,8 @@ COMPONENTS REQUIRED - BUZZ WIRE GAME (MAX7219 BREADBOARD BUILD)
 - 1x Solderless Breadboard
 - 1x MAX7219 8-Digit 7-Segment LED Display Module
 - 1x 1N4007 (or 1N4148) Diode (VIN 5V -> MAX7219 VCC ~4.3V)
-- 1x Passive Piezo Buzzer
-- 3x Green LEDs (5mm, 3 Lives)
-- 3x 220 Ohm Resistors (1/4W, for the 3 Green LEDs)
+- 1x MH-FMD 3-Pin Active Buzzer Module (Low-Level Trigger)
+- 3x Green LEDs (5mm, 3 Lives) + 3x 220 Ohm (or 330 Ohm) Resistors (1/4W)
 
 2. Buzz Wire Course & Wand
 - Thick bare copper wire (12-14 AWG) for the curved track

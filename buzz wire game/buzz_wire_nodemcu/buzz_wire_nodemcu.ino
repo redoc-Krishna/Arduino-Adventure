@@ -67,11 +67,13 @@ void saveScore(uint32_t ms) {
   }
 }
 
+void beep(uint16_t ms) { digitalWrite(BUZZER, LOW); delay(ms); digitalWrite(BUZZER, HIGH); }
+
 void setup() {
   Serial.begin(115200, SERIAL_8N1, SERIAL_TX_ONLY);
   pinMode(START_PIN, INPUT_PULLUP); pinMode(TRACK_PIN, INPUT_PULLUP); pinMode(STOP_PIN, INPUT_PULLUP);
   pinMode(MAX_DIN, OUTPUT); pinMode(MAX_CLK, OUTPUT); pinMode(MAX_CS, OUTPUT); digitalWrite(MAX_CS, HIGH);
-  pinMode(BUZZER, OUTPUT); digitalWrite(BUZZER, LOW);
+  pinMode(BUZZER, OUTPUT); digitalWrite(BUZZER, HIGH); // MH-FMD Active LOW -> HIGH=OFF
   for (uint8_t p : LIFE_LEDS) { pinMode(p, OUTPUT); digitalWrite(p, LOW); } // All 3 Green LEDs ON
 
   maxSend(0x0F, 0x00); maxSend(0x09, 0xFF); maxSend(0x0A, 0x07); maxSend(0x0B, 0x07);
@@ -90,12 +92,12 @@ void loop() {
       if (!armMs) armMs = now ? now : 1;
       else if (now - armMs >= 30UL) {
         armMs = 0;
-        if (digitalRead(STOP_PIN) == LOW) { tone(BUZZER, 400, 150); return; }
+        if (digitalRead(STOP_PIN) == LOW) { beep(150); return; }
         setLives(3);
         showTimeMs(0);
         liftMs = 0;
         state = ARMED;
-        tone(BUZZER, 1100, 80);
+        beep(80);
         Serial.println("ARMED! Lift wand off START pad to start timer...");
       }
     } else armMs = 0;
@@ -106,12 +108,12 @@ void loop() {
     if (digitalRead(START_PIN) == HIGH) {
       if (!liftMs) liftMs = now ? now : 1;
       else if (now - liftMs >= 20UL) {
-        if (digitalRead(STOP_PIN) == LOW) { tone(BUZZER, 400, 150); liftMs = 0; return; }
+        if (digitalRead(STOP_PIN) == LOW) { beep(150); liftMs = 0; return; }
         liftMs = 0;
         startMs = lastDispMs = millis();
         trackLatched = false; trackChanging = false; stopPending = false;
         state = PLAYING;
-        tone(BUZZER, 1600, 100);
+        beep(100);
         Serial.println("GO! Guide loop to STOP pad (3 Green lives)!");
       }
     } else liftMs = 0;
@@ -131,11 +133,11 @@ void loop() {
         Serial.printf("BUZZ! Lives left: %u/3\n", lives);
         if (lives == 0) {
           state = GAME_OVER;
-          tone(BUZZER, 300, 600);
+          beep(600);
           Serial.println("GAME OVER (0 lives)! Rest wand on START & lift to retry.");
           return;
         }
-        tone(BUZZER, 500, 180);
+        beep(180);
       }
     }
   } else trackChanging = false;
@@ -149,8 +151,8 @@ void loop() {
       showTimeMs(finalMs);
       saveScore(finalMs);
       Serial.printf("FINISHED in %.2fs!\n", finalMs / 1000.0);
-      for (int f : {523, 659, 784, 1047}) { tone(BUZZER, f, 120); delay(140); }
-      noTone(BUZZER); digitalWrite(BUZZER, LOW);
+      for (int d : {90, 90, 90, 180}) { beep(d); delay(50); }
+      digitalWrite(BUZZER, HIGH);
       Serial.println("Rest wand on START & lift to play again.");
     }
   } else stopPending = false;

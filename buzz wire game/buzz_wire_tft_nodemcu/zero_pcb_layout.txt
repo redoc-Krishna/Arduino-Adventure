@@ -23,8 +23,8 @@ B. 1.8" ST7735 SPI TFT Display (8-Pin Female Header, 3.3V Logic)
    - SDA (MOSI) ---> NodeMCU D7 (GPIO13) [Hardware SPI MOSI]
    - SCK (CLK)  ---> NodeMCU D5 (GPIO14) [Hardware SPI SCK]
 
-C. Passive Piezo Buzzer & 4-Pin Course Terminal
-   - Buzzer (+) ---> NodeMCU D8 (GPIO15) | Buzzer (-) ---> Common GND Bus
+C. MH-FMD 3-Pin Active Buzzer (Low-Level Trigger) & 4-Pin Course Terminal
+   - Buzzer: VCC -> 3V3 | GND -> Common GND Bus | I/O -> NodeMCU D8 (GPIO15)
    - START Pad  ---> NodeMCU D1 (GPIO5)  [Rest wand to arm; lift off to start!]
    - Wire Track ---> NodeMCU D2 (GPIO4)
    - STOP Pad   ---> NodeMCU D6 (GPIO12) [Moved from D5 so SPI SCK uses D5]

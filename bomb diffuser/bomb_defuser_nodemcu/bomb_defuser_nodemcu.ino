@@ -55,28 +55,29 @@ bool startPressed() {
   return true;
 }
 
+void beep(uint16_t ms) { digitalWrite(BUZZER, LOW); delay(ms); digitalWrite(BUZZER, HIGH); }
+
 void endGame(bool won, const char* msg) {
   active = false;
   beepOffMs = 0;
-  noTone(BUZZER);
+  digitalWrite(BUZZER, HIGH);
   setLeds(!won, won);
   if (!won) tmShow(0);
   Serial.println(msg);
   if (won) {
-    for (int f : {523, 659, 784, 1047}) { tone(BUZZER, f, 140); delay(170); }
+    for (int d : {90, 90, 90, 180}) { beep(d); delay(60); }
   } else {
-    for (int i = 0; i < 16; i++) { setLeds(!(i & 1), false); tone(BUZZER, (i & 1) ? 420 : 1200, 180); delay(200); }
+    for (int i = 0; i < 16; i++) { setLeds(!(i & 1), false); beep(140); delay(60); }
     setLeds(true, false);
   }
-  noTone(BUZZER);
-  digitalWrite(BUZZER, LOW);
+  digitalWrite(BUZZER, HIGH);
   Serial.println("Replug all 4 wires and press START to replay.");
 }
 
 void setup() {
   Serial.begin(115200, SERIAL_8N1, SERIAL_TX_ONLY);
   for (uint8_t p : {TM_CLK, TM_DIO, BUZZER, RED_LED, GREEN_LED}) pinMode(p, OUTPUT);
-  digitalWrite(TM_CLK, HIGH); digitalWrite(TM_DIO, HIGH); digitalWrite(BUZZER, LOW);
+  digitalWrite(TM_CLK, HIGH); digitalWrite(TM_DIO, HIGH); digitalWrite(BUZZER, HIGH); // MH-FMD Active LOW -> HIGH=OFF
   pinMode(BTN, INPUT_PULLUP);
   for (uint8_t p : WIRES) pinMode(p, INPUT_PULLUP);
   setLeds(false, false);
@@ -88,12 +89,12 @@ void loop() {
   unsigned long now = millis();
   if (!active) {
     if (startPressed()) {
-      if (!allClosed()) { tone(BUZZER, 400, 150); Serial.println("Plug in all 4 wires first!"); return; }
+      if (!allClosed()) { beep(150); Serial.println("Plug in all 4 wires first!"); return; }
       randomSeed(ESP.getCycleCount() ^ analogRead(A0) ^ micros());
       safeWire = random(4);
       memset(openSince, 0, sizeof(openSince));
       setLeds(true, false);
-      tone(BUZZER, 1800, 150); delay(200);
+      beep(150); delay(50);
       startMs = lastBeepMs = millis(); beepOffMs = 0; lastSec = -1; active = true;
       Serial.println("BOMB ACTIVE! 60s countdown started.");
     }
@@ -109,10 +110,10 @@ void loop() {
   unsigned long interval = (secLeft <= 5) ? 250UL : (secLeft <= 15 ? 500UL : 1000UL);
   if (now - lastBeepMs >= interval) {
     lastBeepMs = now; setLeds(false, false);
-    tone(BUZZER, (secLeft <= 5) ? 2500 : (secLeft <= 15 ? 2200 : 1900), 70);
+    digitalWrite(BUZZER, LOW); // MH-FMD Active LOW ON
     beepOffMs = now + 75UL;
   }
-  if (beepOffMs && (long)(now - beepOffMs) >= 0) { beepOffMs = 0; setLeds(true, false); }
+  if (beepOffMs && (long)(now - beepOffMs) >= 0) { beepOffMs = 0; digitalWrite(BUZZER, HIGH); setLeds(true, false); }
 
   for (uint8_t i = 0; i < 4; i++) {
     if (digitalRead(WIRES[i])) {

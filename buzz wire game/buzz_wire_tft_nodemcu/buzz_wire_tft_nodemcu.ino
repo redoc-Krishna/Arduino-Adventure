@@ -135,10 +135,12 @@ void saveScore(uint32_t ms) {
   }
 }
 
+void beep(uint16_t ms) { digitalWrite(BUZZER, LOW); delay(ms); digitalWrite(BUZZER, HIGH); }
+
 void setup() {
   Serial.begin(115200);
   pinMode(START_PIN, INPUT_PULLUP); pinMode(TRACK_PIN, INPUT_PULLUP); pinMode(STOP_PIN, INPUT_PULLUP);
-  pinMode(BUZZER, OUTPUT); digitalWrite(BUZZER, LOW);
+  pinMode(BUZZER, OUTPUT); digitalWrite(BUZZER, HIGH); // MH-FMD Active LOW -> HIGH=OFF
 
   tft.initR(INITR_BLACKTAB);
   tft.setSPISpeed(27000000);
@@ -168,13 +170,13 @@ void loop() {
       if (!armMs) armMs = now ? now : 1;
       else if (now - armMs >= 30UL) {
         armMs = 0;
-        if (digitalRead(STOP_PIN) == LOW) { tone(BUZZER, 400, 150); return; }
+        if (digitalRead(STOP_PIN) == LOW) { beep(150); return; }
         drawAllHearts(3);
         drawTimeMs(0, true);
         drawStatusBanner("ARMED! LIFT TO START!", ST77XX_YELLOW, ST77XX_BLACK);
         tft.fillRect(0, 102, 160, 26, ST77XX_BLACK);
         liftMs = 0; state = ARMED;
-        tone(BUZZER, 1100, 80);
+        beep(80);
         Serial.println("ARMED! Lift wand off START pad to start timer...");
       }
     } else armMs = 0;
@@ -185,13 +187,13 @@ void loop() {
     if (digitalRead(START_PIN) == HIGH) {
       if (!liftMs) liftMs = now ? now : 1;
       else if (now - liftMs >= 20UL) {
-        if (digitalRead(STOP_PIN) == LOW) { tone(BUZZER, 400, 150); liftMs = 0; return; }
+        if (digitalRead(STOP_PIN) == LOW) { beep(150); liftMs = 0; return; }
         liftMs = 0;
         startMs = lastDispMs = millis();
         trackLatched = false; trackChanging = false; stopPending = false;
         drawStatusBanner("GO! AVOID THE WIRE!", ST77XX_ORANGE, ST77XX_BLACK);
         state = PLAYING;
-        tone(BUZZER, 1600, 100);
+        beep(100);
         Serial.println("GO! Guide loop to STOP pad!");
       }
     } else liftMs = 0;
@@ -208,8 +210,10 @@ void loop() {
       trackLatched = trackLow; trackChanging = false;
       if (trackLatched && lives > 0) {
         lives--;
-        tone(BUZZER, lives ? 500 : 300, lives ? 180 : 600);
+        digitalWrite(BUZZER, LOW); // MH-FMD Active LOW ON during Blip
         blipHeart(lives);
+        if (lives == 0) delay(350);
+        digitalWrite(BUZZER, HIGH);
         Serial.printf("BLIP! Hearts left: %u/3\n", lives);
         if (lives == 0) {
           state = GAME_OVER;
@@ -233,8 +237,8 @@ void loop() {
       drawStatusBanner("FINISHED! YOU WIN!", ST77XX_GREEN, ST77XX_BLACK);
       drawLeaderboard();
       Serial.printf("FINISHED in %.2fs!\n", finalMs / 1000.0);
-      for (int f : {523, 659, 784, 1047}) { tone(BUZZER, f, 120); delay(140); }
-      noTone(BUZZER); digitalWrite(BUZZER, LOW);
+      for (int d : {90, 90, 90, 180}) { beep(d); delay(50); }
+      digitalWrite(BUZZER, HIGH);
       Serial.println("Rest wand on START & lift to play again.");
     }
   } else stopPending = false;
