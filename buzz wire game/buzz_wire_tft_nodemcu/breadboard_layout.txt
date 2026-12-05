@@ -25,9 +25,9 @@ CONNECTIONS - BUZZ WIRE GAME (1.8" TFT BREADBOARD BUILD)
 - SDA (MOSI) -> NodeMCU D7 (GPIO13)
 - SCK (CLK)  -> NodeMCU D5 (GPIO14)
 
-4. MH-FMD 3-PIN ACTIVE BUZZER
+4. PASSIVE PIEZO BUZZER
 -----------------------------
-- VCC -> NodeMCU 3V3 | GND -> Breadboard (-) GND rail | I/O -> NodeMCU D8 (GPIO15)
+- (+) -> NodeMCU D8 (GPIO15) | (-) -> Breadboard (-) GND rail
 
 5. USB FLASHING SAFETY
 ----------------------

@@ -1,30 +1,42 @@
-# Timed Buzz Wire Game (NodeMCU ESP8266)
+# Timed Buzz Wire Game (NodeMCU ESP8266 + 1.8" TFT)
 
-An ESP8266 port of the timed Buzz Wire skill game ([reference video](https://www.youtube.com/watch?v=MsHMBPJExv0)), featuring a live **MAX7219 8-digit timer**, **3-strike Red LEDs** (max 2 touches allowed; 3rd touch = Game Over), **passive buzzer feedback**, and **Top-3 High Score storage** in `EEPROM`.
+The TFT build runs a three-minute countdown, shows three pixel-art hearts, and keeps a Top-3 leaderboard. Each wire touch blips one heart; the third touch ends the game. A passive piezo buzzer plays distinct pitches for each event.
 
-## Project Files
-- Sketch: [`buzz_wire_nodemcu/buzz_wire_nodemcu.ino`](buzz_wire_nodemcu/buzz_wire_nodemcu.ino)
-- Parts List: [`components_required.txt`](components_required.txt)
-- Wiring Guide: [`connections.txt`](connections.txt)
-- Circuit Diagram: [`buzz_wire_circuit.png`](buzz_wire_circuit.png)
-
-## Optional TFT Build
+## Project files
 - Game sketch: [`buzz_wire_tft_nodemcu.ino`](buzz_wire_tft_nodemcu/buzz_wire_tft_nodemcu.ino)
-- Parts: [`components_required.txt`](buzz_wire_tft_nodemcu/components_required.txt)
-- Build layouts: [`breadboard_layout.txt`](buzz_wire_tft_nodemcu/breadboard_layout.txt), [`zero_pcb_layout.txt`](buzz_wire_tft_nodemcu/zero_pcb_layout.txt)
-- Test sketch: [`testing/testing.ino`](buzz_wire_tft_nodemcu/testing/testing.ino)
-- Test wiring: [`testing_breadboard_circuit.png`](buzz_wire_tft_nodemcu/testing/testing_breadboard_circuit.png)
-- Game circuits: [`breadboard`](buzz_wire_tft_nodemcu/buzz_wire_tft_breadboard_circuit.png), [`Zero PCB`](buzz_wire_tft_nodemcu/buzz_wire_zero_pcb_circuit.png)
+- Parts list: [`components_required.txt`](buzz_wire_tft_nodemcu/components_required.txt)
+- Breadboard wiring: [`breadboard_layout.txt`](buzz_wire_tft_nodemcu/breadboard_layout.txt)
+- Zero PCB wiring: [`zero_pcb_layout.txt`](buzz_wire_tft_nodemcu/zero_pcb_layout.txt)
+- Jumper test sketch: [`testing/testing.ino`](buzz_wire_tft_nodemcu/testing/testing.ino)
+- Jumper test wiring: [`testing_breadboard_circuit.png`](buzz_wire_tft_nodemcu/testing/testing_breadboard_circuit.png)
 
-## Circuit Diagram
-![Buzz Wire Circuit Diagram](buzz_wire_circuit.png)
+## How to play
+1. Rest the grounded wand on **START** (`D1`) to arm the game.
+2. Lift the wand to start the timer.
+3. Avoid the track (`D2`). Each touch removes one heart; the third touch ends the game.
+4. Reach **STOP** (`D6`) before time or lives run out to win and save your elapsed time in the Top-3 EEPROM leaderboard.
+5. After a win, timeout, or game over, release the wand and touch **STOP** again to reset the display to `03:00.00`. In the jumper test, disconnect and reconnect **STOP** to GND. The reset leaves the timer stopped; use **START** to arm, then lift the wand to begin.
 
-## How to Play
-1. Power the board using the **5V DC adapter** via the inline **ON/OFF switch** to `VIN`/`GND` (or via USB for testing).
-2. Touch the **START pad** (`D1`) with the grounded wire-loop wand to start the timer.
-3. Guide the loop along the copper track (`D2`) without touching it—each touch lights up a Red Strike LED (`1` → `2` → `3` on `D3`, `D4`, `RX`). **3rd touch = Game Over.**
-4. Reach the **STOP pad** (`D5`) to freeze your time (`SS.cc`, clamped at `99.99s`) and save Top-3 fastest times in `EEPROM`. Whenever you beat a Top-3 record, the new rank and time print to the **Serial Monitor (`115200` baud)**.
+## Buzzer cues
+- Blocked start while STOP is connected: 300 Hz for 150 ms.
+- Arm: 1000 Hz for 80 ms.
+- Start: 1500 Hz for 120 ms.
+- First and second wire hits: 500 Hz for 180 ms.
+- Third hit / game over: 300 Hz for 600 ms.
+- Timeout: 300 Hz for 600 ms; stopped-timer reset: 880 Hz for 80 ms.
+- Win: four ascending notes at 523, 659, 784, and 1047 Hz.
 
-## Important Hardware & Flashing Notes
-- **MAX7219 Level Compatibility**: Place a **1N4007 (or 1N4148) diode** in series between NodeMCU `VIN` (`5V`) and MAX7219 `VCC` (anode to `VIN`, cathode band to `VCC`). This drops `~5V` to `~4.3V`, keeping MAX7219's `V_IH` (`~3.0V`) safely below the ESP8266's `3.3V` GPIO output.
-- **USB Flashing Safety**: Always turn the 5V ON/OFF switch **OFF** and **unplug `RX` (LED 3) and `VIN`** before uploading code via USB.
+Both sketches also sound countdown warnings: two 880 Hz, 60 ms beeps at 2 minutes; two 660 Hz, 120 ms beeps at 1 minute; and three 440 Hz, 70 ms beeps at 30 seconds.
+
+The test sketch plays one 1500 Hz, 120 ms beep on startup.
+
+## Hardware notes
+- Use a **2-pin passive piezo buzzer**. Connect `+` to NodeMCU `D8` (`GPIO15`) and `-` to `GND`; an active buzzer cannot reproduce the different pitches.
+- The TFT uses 3.3 V logic and a 220–330 Ω resistor on its LED backlight. Install the Adafruit GFX and Adafruit ST7735/ST7789 libraries.
+- For the jumper test, keep `D3` (`GPIO0`) high during reset and unplug the `RX`/`TX` test leads while uploading over USB.
+- Switch off the 5 V supply and disconnect `VIN` before USB upload.
+
+## Circuit diagrams
+![TFT breadboard circuit](buzz_wire_tft_nodemcu/buzz_wire_tft_breadboard_circuit.png)
+
+![TFT Zero PCB circuit](buzz_wire_tft_nodemcu/buzz_wire_zero_pcb_circuit.png)

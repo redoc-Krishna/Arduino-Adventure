@@ -6,13 +6,13 @@
  *   CS  -> D4 (GPIO2) | RST -> RST (-1) | DC -> D2 (GPIO4)
  *   SDA -> D7 (GPIO13) | SCK -> D5 (GPIO14)
  *
- * MH-FMD 3-Pin Active Buzzer:
- *   VCC -> 3V3 | GND -> GND | I/O -> D1 (GPIO5) [Active LOW]
+ * Passive Piezo Buzzer:
+ *   (+) -> D1 (GPIO5) | (-) -> GND
  *
  * Separate Test Jumper Wires (touch each to GND):
  *   START -> D3 (GPIO0)  [Keep high during reset; touch GND to arm, lift to start]
  *   TRACK -> RX (GPIO3)  [Touch to GND = Blip 1 Heart (Infinity War dust) + Beep]
- *   STOP  -> TX (GPIO1)  [Touch to GND = Stop/Finish lap & play victory chime]
+ *   STOP  -> TX (GPIO1)  [Touch to GND = finish; reconnect after stop to reset 03:00]
  *   (Unplug RX & TX wires while uploading code via USB!)
  */
 
@@ -32,11 +32,13 @@ uint8_t lives = 3;
 const unsigned long TOTAL_MS = 180000UL; // 3-minute countdown
 unsigned long startMs = 0, lastDispMs = 0, trackChangeMs = 0, armMs = 0, liftMs = 0, stopMs = 0;
 bool trackLatched = false, trackChanging = false, stopPending = false;
+bool stopResetDone = false;
 bool warn2m = false, warn1m = false, warn30s = false;
+uint8_t warning = 0, warningStep = 0;
+unsigned long warningAt = 0;
 bool blipActive = false;
-bool blipSoundActive = false;
 uint8_t blipIndex = 0, blipFrame = 0, pendingBlips = 0;
-unsigned long blipFrameMs = 0, blipSoundMs = 0;
+unsigned long blipFrameMs = 0;
 char prevTime[9] = "        ";
 
 const uint16_t HEART_BMP[12] = {
@@ -46,16 +48,13 @@ const uint16_t HEART_BMP[12] = {
 
 int16_t heartX(uint8_t i) { return 52 + i * 26; }
 
-void beep(uint16_t ms) {
-  digitalWrite(BUZZER, LOW); delay(ms); digitalWrite(BUZZER, HIGH);
-}
+void beep(uint16_t frequency, uint16_t ms) { tone(BUZZER, frequency, ms); }
 
 void drawAllHearts(uint8_t count) {
   lives = count;
   blipActive = false;
-  blipSoundActive = false;
   pendingBlips = 0;
-  digitalWrite(BUZZER, HIGH);
+  noTone(BUZZER);
   for (uint8_t i = 0; i < 3; i++) {
     int16_t hx = heartX(i);
     tft.fillRect(hx - 2, 52, 26, 24, ST77XX_BLACK);
@@ -102,12 +101,6 @@ void blipHeart(uint8_t idx, unsigned long now) {
   else startBlipFrame(idx, now);
 }
 
-void startBlipSound(unsigned long now) {
-  digitalWrite(BUZZER, LOW);
-  blipSoundMs = now;
-  blipSoundActive = true;
-}
-
 void updateBlipHeart(unsigned long now) {
   if (blipActive) {
     if (now - blipFrameMs < 65UL) return;
@@ -128,13 +121,6 @@ void updateBlipHeart(unsigned long now) {
       startBlipFrame(idx, now);
       return;
     }
-  }
-}
-
-void updateBlipSound(unsigned long now) {
-  if (blipSoundActive && now - blipSoundMs >= 100UL) {
-    digitalWrite(BUZZER, HIGH);
-    blipSoundActive = false;
   }
 }
 
@@ -160,8 +146,33 @@ void drawBanner(const char *msg, uint16_t bg, uint16_t fg) {
   tft.setCursor(8, 89); tft.print(msg);
 }
 
+void updateWarnings(uint32_t remaining, unsigned long now) {
+  if (!warning) {
+    if (!warn2m && remaining <= 120000UL) {
+      warn2m = true; warning = 1;
+      drawBanner("WARNING: 2 MIN LEFT!", ST77XX_YELLOW, ST77XX_BLACK);
+    } else if (!warn1m && remaining <= 60000UL) {
+      warn1m = true; warning = 2;
+      drawBanner("WARNING: 1 MIN LEFT!", ST77XX_ORANGE, ST77XX_BLACK);
+    } else if (!warn30s && remaining <= 30000UL) {
+      warn30s = true; warning = 3;
+      drawBanner("WARNING: 30s LEFT!", ST77XX_RED, ST77XX_WHITE);
+    }
+    warningStep = 0;
+    warningAt = now;
+  }
+  if (!warning || (int32_t)(now - warningAt) < 0) return;
+
+  uint16_t frequency = warning == 1 ? 880 : warning == 2 ? 660 : 440;
+  uint16_t duration = warning == 1 ? 60 : warning == 2 ? 120 : 70;
+  uint16_t gap = warning == 1 ? 60 : warning == 2 ? 80 : 50;
+  beep(frequency, duration);
+  if (++warningStep == (warning == 3 ? 3 : 2)) warning = warningStep = 0;
+  else warningAt = now + duration + gap;
+}
+
 void setup() {
-  pinMode(BUZZER, OUTPUT); digitalWrite(BUZZER, HIGH);
+  pinMode(BUZZER, OUTPUT); noTone(BUZZER);
   pinMode(START_PIN, INPUT_PULLUP);
   pinMode(TRACK_PIN, INPUT_PULLUP);
   pinMode(STOP_PIN, INPUT_PULLUP);
@@ -179,25 +190,41 @@ void setup() {
   drawTimeMs(TOTAL_MS, true);
   drawAllHearts(3);
   drawBanner("D3->GND TO ARM/START", ST77XX_BLUE, ST77XX_WHITE);
-  beep(100);
+  beep(1500, 120);
 }
 
 void loop() {
   unsigned long now = millis();
   updateBlipHeart(now);
-  updateBlipSound(now);
 
   if (state == IDLE || state == GAME_OVER || state == WIN) {
+    if ((state == GAME_OVER || state == WIN) && !blipActive && !pendingBlips) {
+      if (digitalRead(STOP_PIN) == LOW) {
+        if (!stopResetDone) {
+          if (!stopPending) { stopPending = true; stopMs = now; }
+          else if (now - stopMs >= 30UL) {
+            stopPending = false;
+            stopResetDone = true;
+            drawTimeMs(TOTAL_MS, true);
+            drawBanner("RESET - D3->START", ST77XX_BLUE, ST77XX_WHITE);
+            beep(880, 80);
+          }
+        }
+        yield(); return;
+      }
+      stopPending = stopResetDone = false;
+    }
+
     if (digitalRead(START_PIN) == LOW) {
       if (!armMs) armMs = now ? now : 1;
       else if (now - armMs >= 30UL) {
         armMs = 0;
-        if (digitalRead(STOP_PIN) == LOW) { beep(150); return; }
+        if (digitalRead(STOP_PIN) == LOW) { beep(300, 150); return; }
         drawAllHearts(3);
         drawTimeMs(TOTAL_MS, true);
         drawBanner("ARMED! LIFT D3->GO!", ST77XX_YELLOW, ST77XX_BLACK);
         liftMs = 0; state = ARMED;
-        beep(80);
+        beep(1000, 80);
       }
     } else armMs = 0;
     yield(); return;
@@ -207,14 +234,15 @@ void loop() {
     if (digitalRead(START_PIN) == HIGH) {
       if (!liftMs) liftMs = now ? now : 1;
       else if (now - liftMs >= 20UL) {
-        if (digitalRead(STOP_PIN) == LOW) { beep(150); liftMs = 0; return; }
+        if (digitalRead(STOP_PIN) == LOW) { beep(300, 150); liftMs = 0; return; }
         liftMs = 0;
         startMs = lastDispMs = millis();
         trackLatched = false; trackChanging = false; stopPending = false;
-        warn2m = false; warn1m = false; warn30s = false;
+        stopResetDone = false;
+        warn2m = warn1m = warn30s = false; warning = warningStep = 0;
         drawBanner("RX=HIT | TX=STOP/WIN", ST77XX_ORANGE, ST77XX_BLACK);
         state = PLAYING;
-        beep(100);
+        beep(1500, 120);
       }
     } else liftMs = 0;
     yield(); return;
@@ -224,9 +252,11 @@ void loop() {
   unsigned long elapsed = now - startMs;
   if (elapsed >= TOTAL_MS) {
     state = GAME_OVER;
+    stopPending = false;
+    stopResetDone = true;
     drawTimeMs(0, true);
     drawBanner("TIME UP! D3->START", ST77XX_RED, ST77XX_WHITE);
-    beep(600);
+    beep(300, 600);
     yield(); return;
   }
 
@@ -236,9 +266,7 @@ void loop() {
     drawTimeMs(remMs, false);
   }
 
-  if (!warn2m && remMs <= 120000UL) { warn2m = true; drawBanner("WARNING: 2 MIN LEFT!", ST77XX_YELLOW, ST77XX_BLACK); beep(60); delay(60); beep(60); }
-  if (!warn1m && remMs <= 60000UL)  { warn1m = true; drawBanner("WARNING: 1 MIN LEFT!", ST77XX_ORANGE, ST77XX_BLACK); beep(120); delay(80); beep(120); }
-  if (!warn30s && remMs <= 30000UL) { warn30s = true; drawBanner("WARNING: 30s LEFT!", ST77XX_RED, ST77XX_WHITE); for (uint8_t i = 0; i < 3; i++) { beep(70); delay(50); } }
+  updateWarnings(remMs, now);
 
   bool trackLow = (digitalRead(TRACK_PIN) == LOW);
   if (trackLow != trackLatched) {
@@ -247,10 +275,13 @@ void loop() {
       trackLatched = trackLow; trackChanging = false;
       if (trackLatched && lives > 0) {
         lives--;
-        startBlipSound(now);
         blipHeart(lives, now);
+        if (lives == 0) beep(300, 600);
+        else beep(500, 180);
         if (lives == 0) {
           state = GAME_OVER;
+          stopPending = false;
+          stopResetDone = true;
           drawBanner("GAME OVER! D3->START", ST77XX_RED, ST77XX_WHITE);
           return;
         }
@@ -263,9 +294,12 @@ void loop() {
     else if (now - stopMs >= 30UL) {
       stopPending = false;
       state = WIN;
+      stopResetDone = true;
       drawTimeMs(remMs, true);
       drawBanner("STOPPED! D3->START", ST77XX_GREEN, ST77XX_BLACK);
-      for (int d : {90, 90, 90, 180}) { beep(d); delay(50); }
+      const uint16_t notes[] = {523, 659, 784, 1047};
+      for (uint16_t note : notes) { beep(note, 120); delay(140); }
+      noTone(BUZZER);
     }
   } else stopPending = false;
 

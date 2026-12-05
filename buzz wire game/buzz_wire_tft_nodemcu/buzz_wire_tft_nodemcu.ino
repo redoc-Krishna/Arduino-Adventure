@@ -1,6 +1,6 @@
 /*
  * Timed Buzz Wire Game (1.8" ST7735 TFT + Blip Hearts + Lift-to-Start) — NodeMCU ESP8266
- * Zero PCB / Perfboard Edition (does not modify buzz_wire_nodemcu.ino)
+ * TFT Build (Zero PCB / Perfboard or breadboard)
  * -----------------------------------------------------------------------------------------
  * Inputs (Wand connected to Common GND Bus, INPUT_PULLUP):
  *   Start Pad  -> D1 (GPIO5)   [Rest wand to arm; timer starts when wand lifts off!]
@@ -13,7 +13,7 @@
  *   SDA -> D7 (GPIO13) [SPI MOSI] | SCK -> D5 (GPIO14) [SPI SCK]
  *   (RX/GPIO3 is completely free — no unplugging needed for USB flashing!)
  *
- * Output: MH-FMD 3-Pin Active Buzzer (active LOW) -> D8 (GPIO15)
+ * Output: Passive piezo buzzer (+) -> D8 (GPIO15), (-) -> GND
  * Libraries: Adafruit GFX Library + Adafruit ST7735 and ST7789 Library
  */
 
@@ -31,14 +31,19 @@ enum State { IDLE, ARMED, PLAYING, GAME_OVER, WIN };
 State state = IDLE;
 
 uint8_t lives = 3;
+const uint32_t TOTAL_MS = 180000UL;
 unsigned long startMs = 0, lastDispMs = 0, armMs = 0, liftMs = 0;
 bool trackLatched = false, trackChanging = false, stopPending = false;
+bool stopResetDone = false;
+bool warn2m = false, warn1m = false, warn30s = false;
 unsigned long trackChangeMs = 0, stopPressMs = 0;
-bool blipActive = false, blipSoundActive = false;
+unsigned long warningAt = 0;
+uint8_t warning = 0, warningStep = 0;
+bool blipActive = false;
 uint8_t blipIndex = 0, blipFrame = 0, pendingBlips = 0;
-unsigned long blipFrameMs = 0, blipSoundMs = 0;
+unsigned long blipFrameMs = 0;
 uint32_t bestTimes[3] = {999999, 999999, 999999};
-char prevTime[7] = "      ";
+char prevTime[9] = "        ";
 
 // 15x12 Pixel-Art Heart (MSB = left)
 const uint16_t HEART_BMP[12] = {
@@ -61,9 +66,9 @@ void drawHeart(uint8_t idx) {
 
 void drawAllHearts(uint8_t count) {
   lives = count;
-  blipActive = blipSoundActive = false;
+  blipActive = false;
   pendingBlips = 0;
-  digitalWrite(BUZZER, HIGH);
+  noTone(BUZZER);
   for (uint8_t i = 0; i < 3; i++) {
     if (i < lives) drawHeart(i);
     else tft.fillRect(heartX(i) - 1, HEART_Y - 5, 22, 18, ST77XX_BLACK);
@@ -123,28 +128,16 @@ void updateBlipHeart(unsigned long now) {
   }
 }
 
-void startBlipSound(unsigned long now) {
-  digitalWrite(BUZZER, LOW);
-  blipSoundMs = now;
-  blipSoundActive = true;
-}
-
-void updateBlipSound(unsigned long now) {
-  if (blipSoundActive && now - blipSoundMs >= 100UL) {
-    digitalWrite(BUZZER, HIGH);
-    blipSoundActive = false;
-  }
-}
-
-void drawTimeMs(uint32_t ms, bool force = false) {
-  if (ms > 99990UL) ms = 99990UL;
-  char buf[7];
-  snprintf(buf, sizeof(buf), "%02lu.%02lus", ms / 1000UL, (ms % 1000UL) / 10UL);
-  tft.setTextSize(3);
+void drawTimeMs(uint32_t remMs, bool force = false) {
+  uint32_t totalSec = remMs / 1000UL;
+  uint32_t cs = (remMs % 1000UL) / 10UL;
+  char buf[9];
+  snprintf(buf, sizeof(buf), "%02lu:%02lu.%02lu", totalSec / 60UL, totalSec % 60UL, cs);
+  tft.setTextSize(2);
   tft.setTextColor(ST77XX_CYAN, ST77XX_BLACK);
-  for (uint8_t i = 0; i < 6; i++) {
+  for (uint8_t i = 0; i < 8; i++) {
     if (force || buf[i] != prevTime[i]) {
-      tft.setCursor(16 + i * 18, 32);
+      tft.setCursor(28 + i * 12, 34);
       tft.write(buf[i]);
       prevTime[i] = buf[i];
     }
@@ -157,6 +150,33 @@ void drawStatusBanner(const char *msg, uint16_t bg, uint16_t fg) {
   tft.setTextColor(fg, bg);
   tft.setCursor(8, 87);
   tft.print(msg);
+}
+
+void beep(uint16_t frequency, uint16_t ms) { tone(BUZZER, frequency, ms); }
+
+void updateWarnings(uint32_t remaining, unsigned long now) {
+  if (!warning) {
+    if (!warn2m && remaining <= 120000UL) {
+      warn2m = true; warning = 1;
+      drawStatusBanner("WARNING: 2 MIN LEFT!", ST77XX_YELLOW, ST77XX_BLACK);
+    } else if (!warn1m && remaining <= 60000UL) {
+      warn1m = true; warning = 2;
+      drawStatusBanner("WARNING: 1 MIN LEFT!", ST77XX_ORANGE, ST77XX_BLACK);
+    } else if (!warn30s && remaining <= 30000UL) {
+      warn30s = true; warning = 3;
+      drawStatusBanner("WARNING: 30s LEFT!", ST77XX_RED, ST77XX_WHITE);
+    }
+    warningStep = 0;
+    warningAt = now;
+  }
+  if (!warning || (int32_t)(now - warningAt) < 0) return;
+
+  uint16_t frequency = warning == 1 ? 880 : warning == 2 ? 660 : 440;
+  uint16_t duration = warning == 1 ? 60 : warning == 2 ? 120 : 70;
+  uint16_t gap = warning == 1 ? 60 : warning == 2 ? 80 : 50;
+  beep(frequency, duration);
+  if (++warningStep == (warning == 3 ? 3 : 2)) warning = warningStep = 0;
+  else warningAt = now + duration + gap;
 }
 
 void drawLeaderboard() {
@@ -185,12 +205,10 @@ void saveScore(uint32_t ms) {
   }
 }
 
-void beep(uint16_t ms) { digitalWrite(BUZZER, LOW); delay(ms); digitalWrite(BUZZER, HIGH); }
-
 void setup() {
   Serial.begin(115200);
   pinMode(START_PIN, INPUT_PULLUP); pinMode(TRACK_PIN, INPUT_PULLUP); pinMode(STOP_PIN, INPUT_PULLUP);
-  pinMode(BUZZER, OUTPUT); digitalWrite(BUZZER, HIGH); // MH-FMD Active LOW -> HIGH=OFF
+  pinMode(BUZZER, OUTPUT); noTone(BUZZER);
 
   tft.initR(INITR_BLACKTAB);
   tft.setSPISpeed(27000000);
@@ -205,7 +223,7 @@ void setup() {
   EEPROM.begin(32);
   if (EEPROM.read(0) == 0xB2) EEPROM.get(4, bestTimes);
 
-  drawTimeMs(0, true);
+  drawTimeMs(TOTAL_MS, true);
   drawAllHearts(3);
   drawStatusBanner("TOUCH START TO ARM", ST77XX_BLUE, ST77XX_WHITE);
   drawLeaderboard();
@@ -215,20 +233,37 @@ void setup() {
 void loop() {
   unsigned long now = millis();
   updateBlipHeart(now);
-  updateBlipSound(now);
 
   if (state == IDLE || state == GAME_OVER || state == WIN) {
+    if ((state == GAME_OVER || state == WIN) && !blipActive && !pendingBlips) {
+      if (digitalRead(STOP_PIN) == LOW) {
+        if (!stopResetDone) {
+          if (!stopPending) { stopPending = true; stopPressMs = now; }
+          else if (now - stopPressMs >= 30UL) {
+            stopPending = false;
+            stopResetDone = true;
+            drawTimeMs(TOTAL_MS, true);
+            drawStatusBanner("RESET - START TO RETRY", ST77XX_BLUE, ST77XX_WHITE);
+            beep(880, 80);
+            Serial.println("Timer reset to 3:00. Touch START to retry.");
+          }
+        }
+        yield(); return;
+      }
+      stopPending = stopResetDone = false;
+    }
+
     if (digitalRead(START_PIN) == LOW) {
       if (!armMs) armMs = now ? now : 1;
       else if (now - armMs >= 30UL) {
         armMs = 0;
-        if (digitalRead(STOP_PIN) == LOW) { beep(150); return; }
+        if (digitalRead(STOP_PIN) == LOW) { beep(300, 150); return; }
         drawAllHearts(3);
-        drawTimeMs(0, true);
+        drawTimeMs(TOTAL_MS, true);
         drawStatusBanner("ARMED! LIFT TO START!", ST77XX_YELLOW, ST77XX_BLACK);
         tft.fillRect(0, 102, 160, 26, ST77XX_BLACK);
         liftMs = 0; state = ARMED;
-        beep(80);
+        beep(1000, 80);
         Serial.println("ARMED! Lift wand off START pad to start timer...");
       }
     } else armMs = 0;
@@ -239,13 +274,14 @@ void loop() {
     if (digitalRead(START_PIN) == HIGH) {
       if (!liftMs) liftMs = now ? now : 1;
       else if (now - liftMs >= 20UL) {
-        if (digitalRead(STOP_PIN) == LOW) { beep(150); liftMs = 0; return; }
+        if (digitalRead(STOP_PIN) == LOW) { beep(300, 150); liftMs = 0; return; }
         liftMs = 0;
         startMs = lastDispMs = millis();
-        trackLatched = false; trackChanging = false; stopPending = false;
+        trackLatched = false; trackChanging = false; stopPending = false; stopResetDone = false;
+        warn2m = warn1m = warn30s = false; warning = warningStep = 0;
         drawStatusBanner("GO! AVOID THE WIRE!", ST77XX_ORANGE, ST77XX_BLACK);
         state = PLAYING;
-        beep(100);
+        beep(1500, 120);
         Serial.println("GO! Guide loop to STOP pad!");
       }
     } else liftMs = 0;
@@ -253,7 +289,21 @@ void loop() {
   }
 
   // PLAYING state
-  if (now - lastDispMs >= 40UL) { lastDispMs = now; drawTimeMs(now - startMs); }
+  unsigned long elapsed = now - startMs;
+  if (elapsed >= TOTAL_MS) {
+    state = GAME_OVER;
+    stopPending = false;
+    stopResetDone = true;
+    drawTimeMs(0, true);
+    drawStatusBanner("TIME UP! START TO RETRY", ST77XX_RED, ST77XX_WHITE);
+    drawLeaderboard();
+    beep(300, 600);
+    yield(); return;
+  }
+
+  uint32_t remMs = TOTAL_MS - elapsed;
+  if (now - lastDispMs >= 40UL) { lastDispMs = now; drawTimeMs(remMs); }
+  updateWarnings(remMs, now);
 
   bool trackLow = (digitalRead(TRACK_PIN) == LOW);
   if (trackLow != trackLatched) {
@@ -262,11 +312,14 @@ void loop() {
       trackLatched = trackLow; trackChanging = false;
       if (trackLatched && lives > 0) {
         lives--;
-        startBlipSound(now);
         blipHeart(lives, now);
+        if (lives == 0) beep(300, 600);
+        else beep(500, 180);
         Serial.printf("BLIP! Hearts left: %u/3\n", lives);
         if (lives == 0) {
           state = GAME_OVER;
+          stopPending = false;
+          stopResetDone = true;
           drawStatusBanner("GAME OVER! BLIPPED!", ST77XX_RED, ST77XX_WHITE);
           drawLeaderboard();
           Serial.println("GAME OVER! Rest wand on START & lift to retry.");
@@ -280,15 +333,17 @@ void loop() {
     if (!stopPending) { stopPending = true; stopPressMs = now; }
     else if (now - stopPressMs >= 30UL) {
       stopPending = false;
-      uint32_t finalMs = min((uint32_t)(now - startMs), (uint32_t)99990UL);
+      uint32_t finalMs = min((uint32_t)(now - startMs), TOTAL_MS);
       state = WIN;
+      stopResetDone = true;
       drawTimeMs(finalMs, true);
       saveScore(finalMs);
       drawStatusBanner("FINISHED! YOU WIN!", ST77XX_GREEN, ST77XX_BLACK);
       drawLeaderboard();
       Serial.printf("FINISHED in %.2fs!\n", finalMs / 1000.0);
-      for (int d : {90, 90, 90, 180}) { beep(d); delay(50); }
-      digitalWrite(BUZZER, HIGH);
+      const uint16_t notes[] = {523, 659, 784, 1047};
+      for (uint16_t note : notes) { beep(note, 120); delay(140); }
+      noTone(BUZZER);
       Serial.println("Rest wand on START & lift to play again.");
     }
   } else stopPending = false;
