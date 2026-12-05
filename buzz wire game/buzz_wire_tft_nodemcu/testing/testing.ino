@@ -1,0 +1,273 @@
+/*
+ * Minimal TFT + Buzzer + Separate START / TRACK / STOP Jumper Test (NodeMCU ESP8266)
+ *
+ * 1.8" ST7735 TFT (Hardware SPI, 3.3V):
+ *   VCC -> 3V3 | LED -> 330R/220R -> 3V3 | GND -> GND
+ *   CS  -> D4 (GPIO2) | RST -> RST (-1) | DC -> D2 (GPIO4)
+ *   SDA -> D7 (GPIO13) | SCK -> D5 (GPIO14)
+ *
+ * MH-FMD 3-Pin Active Buzzer:
+ *   VCC -> 3V3 | GND -> GND | I/O -> D1 (GPIO5) [Active LOW]
+ *
+ * Separate Test Jumper Wires (touch each to GND):
+ *   START -> D3 (GPIO0)  [Keep high during reset; touch GND to arm, lift to start]
+ *   TRACK -> RX (GPIO3)  [Touch to GND = Blip 1 Heart (Infinity War dust) + Beep]
+ *   STOP  -> TX (GPIO1)  [Touch to GND = Stop/Finish lap & play victory chime]
+ *   (Unplug RX & TX wires while uploading code via USB!)
+ */
+
+#include <SPI.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_ST7735.h>
+
+const uint8_t BUZZER = 5, START_PIN = 0, TRACK_PIN = 3, STOP_PIN = 1; // D1, D3, RX, TX
+const int8_t  TFT_CS = 2, TFT_DC = 4, TFT_RST = -1;                   // D4, D2, RST
+
+Adafruit_ST7735 tft = Adafruit_ST7735(TFT_CS, TFT_DC, TFT_RST);
+
+enum State { IDLE, ARMED, PLAYING, GAME_OVER, WIN };
+State state = IDLE;
+
+uint8_t lives = 3;
+const unsigned long TOTAL_MS = 180000UL; // 3-minute countdown
+unsigned long startMs = 0, lastDispMs = 0, trackChangeMs = 0, armMs = 0, liftMs = 0, stopMs = 0;
+bool trackLatched = false, trackChanging = false, stopPending = false;
+bool warn2m = false, warn1m = false, warn30s = false;
+bool blipActive = false;
+bool blipSoundActive = false;
+uint8_t blipIndex = 0, blipFrame = 0, pendingBlips = 0;
+unsigned long blipFrameMs = 0, blipSoundMs = 0;
+char prevTime[9] = "        ";
+
+const uint16_t HEART_BMP[12] = {
+  0x1C1C, 0x3E3E, 0x7F7F, 0x7FFF, 0x7FFF, 0x3FFE,
+  0x1FFC, 0x0FF8, 0x07F0, 0x03E0, 0x01C0, 0x0080
+};
+
+int16_t heartX(uint8_t i) { return 52 + i * 26; }
+
+void beep(uint16_t ms) {
+  digitalWrite(BUZZER, LOW); delay(ms); digitalWrite(BUZZER, HIGH);
+}
+
+void drawAllHearts(uint8_t count) {
+  lives = count;
+  blipActive = false;
+  blipSoundActive = false;
+  pendingBlips = 0;
+  digitalWrite(BUZZER, HIGH);
+  for (uint8_t i = 0; i < 3; i++) {
+    int16_t hx = heartX(i);
+    tft.fillRect(hx - 2, 52, 26, 24, ST77XX_BLACK);
+    if (i < lives) {
+      for (uint8_t r = 0; r < 12; r++)
+        for (uint8_t c = 0; c < 15; c++)
+          if ((HEART_BMP[r] >> (14 - c)) & 1) tft.drawPixel(hx + c, 63 + r, ST77XX_RED);
+    }
+  }
+}
+
+// Draw one animation frame so the game loop can keep updating the timer and inputs.
+void drawBlipFrame(uint8_t idx, uint8_t f) {
+  int16_t hx = heartX(idx);
+  const uint16_t dustCols[4] = {0xFD20, 0xFC00, 0x8410, 0x4208}; // Gold, orange, ash, dark ash
+  tft.fillRect(hx - 2, 52, 26, 24, ST77XX_BLACK);
+  for (uint8_t r = 0; r < 12; r++) {
+    for (uint8_t c = 0; c < 15; c++) {
+      if (!((HEART_BMP[r] >> (14 - c)) & 1)) continue;
+      uint8_t thresh = c + ((r * 3) & 3);
+      if (thresh > (f * 3) / 2) {
+        tft.drawPixel(hx + c, 63 + r, ST77XX_RED);
+      } else if (thresh + 6 >= (f * 3) / 2 && f < 14) {
+        int16_t dx = hx + c + (f / 2) + ((r + f) & 1);
+        int16_t dy = 63 + r - (f / 2) - ((c * 3) & 1);
+        if (dx >= 0 && dx < 160 && dy >= 52 && dy < 76) {
+          tft.drawPixel(dx, dy, dustCols[(r + c + f) & 3]);
+        }
+      }
+    }
+  }
+}
+
+void startBlipFrame(uint8_t idx, unsigned long now) {
+  blipIndex = idx;
+  blipFrame = 1;
+  blipFrameMs = now;
+  blipActive = true;
+  drawBlipFrame(blipIndex, blipFrame);
+}
+
+void blipHeart(uint8_t idx, unsigned long now) {
+  if (blipActive) pendingBlips |= 1U << idx;
+  else startBlipFrame(idx, now);
+}
+
+void startBlipSound(unsigned long now) {
+  digitalWrite(BUZZER, LOW);
+  blipSoundMs = now;
+  blipSoundActive = true;
+}
+
+void updateBlipHeart(unsigned long now) {
+  if (blipActive) {
+    if (now - blipFrameMs < 65UL) return;
+    blipFrameMs = now;
+    if (++blipFrame <= 14) {
+      drawBlipFrame(blipIndex, blipFrame);
+      return;
+    }
+    int16_t hx = heartX(blipIndex);
+    tft.fillRect(hx - 2, 52, 26, 24, ST77XX_BLACK);
+    blipActive = false;
+  }
+  for (uint8_t i = 3; i > 0; i--) {
+    uint8_t idx = i - 1;
+    uint8_t mask = 1U << idx;
+    if (pendingBlips & mask) {
+      pendingBlips &= ~mask;
+      startBlipFrame(idx, now);
+      return;
+    }
+  }
+}
+
+void updateBlipSound(unsigned long now) {
+  if (blipSoundActive && now - blipSoundMs >= 100UL) {
+    digitalWrite(BUZZER, HIGH);
+    blipSoundActive = false;
+  }
+}
+
+void drawTimeMs(uint32_t remMs, bool force) {
+  uint32_t totalSec = remMs / 1000UL;
+  uint32_t cs = (remMs % 1000UL) / 10UL;
+  char buf[9];
+  snprintf(buf, sizeof(buf), "%02lu:%02lu.%02lu", totalSec / 60UL, totalSec % 60UL, cs);
+  tft.setTextSize(2);
+  tft.setTextColor(ST77XX_CYAN, ST77XX_BLACK);
+  for (uint8_t i = 0; i < 8; i++) {
+    if (force || buf[i] != prevTime[i]) {
+      tft.setCursor(28 + i * 12, 34);
+      tft.write(buf[i]);
+      prevTime[i] = buf[i];
+    }
+  }
+}
+
+void drawBanner(const char *msg, uint16_t bg, uint16_t fg) {
+  tft.fillRect(0, 84, 160, 18, bg);
+  tft.setTextSize(1); tft.setTextColor(fg, bg);
+  tft.setCursor(8, 89); tft.print(msg);
+}
+
+void setup() {
+  pinMode(BUZZER, OUTPUT); digitalWrite(BUZZER, HIGH);
+  pinMode(START_PIN, INPUT_PULLUP);
+  pinMode(TRACK_PIN, INPUT_PULLUP);
+  pinMode(STOP_PIN, INPUT_PULLUP);
+
+  tft.initR(INITR_BLACKTAB);
+  tft.setSPISpeed(27000000);
+  tft.setRotation(1);
+  tft.fillScreen(ST77XX_BLACK);
+  tft.fillRect(0, 0, 160, 22, ST77XX_BLUE);
+  tft.setTextColor(ST77XX_WHITE, ST77XX_BLUE);
+  tft.setTextSize(1); tft.setCursor(18, 7); tft.print("BUZZ WIRE TEST MODE");
+  tft.setTextColor(ST77XX_WHITE, ST77XX_BLACK);
+  tft.setCursor(8, 66); tft.print("LIVES:");
+
+  drawTimeMs(TOTAL_MS, true);
+  drawAllHearts(3);
+  drawBanner("D3->GND TO ARM/START", ST77XX_BLUE, ST77XX_WHITE);
+  beep(100);
+}
+
+void loop() {
+  unsigned long now = millis();
+  updateBlipHeart(now);
+  updateBlipSound(now);
+
+  if (state == IDLE || state == GAME_OVER || state == WIN) {
+    if (digitalRead(START_PIN) == LOW) {
+      if (!armMs) armMs = now ? now : 1;
+      else if (now - armMs >= 30UL) {
+        armMs = 0;
+        if (digitalRead(STOP_PIN) == LOW) { beep(150); return; }
+        drawAllHearts(3);
+        drawTimeMs(TOTAL_MS, true);
+        drawBanner("ARMED! LIFT D3->GO!", ST77XX_YELLOW, ST77XX_BLACK);
+        liftMs = 0; state = ARMED;
+        beep(80);
+      }
+    } else armMs = 0;
+    yield(); return;
+  }
+
+  if (state == ARMED) {
+    if (digitalRead(START_PIN) == HIGH) {
+      if (!liftMs) liftMs = now ? now : 1;
+      else if (now - liftMs >= 20UL) {
+        if (digitalRead(STOP_PIN) == LOW) { beep(150); liftMs = 0; return; }
+        liftMs = 0;
+        startMs = lastDispMs = millis();
+        trackLatched = false; trackChanging = false; stopPending = false;
+        warn2m = false; warn1m = false; warn30s = false;
+        drawBanner("RX=HIT | TX=STOP/WIN", ST77XX_ORANGE, ST77XX_BLACK);
+        state = PLAYING;
+        beep(100);
+      }
+    } else liftMs = 0;
+    yield(); return;
+  }
+
+  // PLAYING state (3-minute countdown)
+  unsigned long elapsed = now - startMs;
+  if (elapsed >= TOTAL_MS) {
+    state = GAME_OVER;
+    drawTimeMs(0, true);
+    drawBanner("TIME UP! D3->START", ST77XX_RED, ST77XX_WHITE);
+    beep(600);
+    yield(); return;
+  }
+
+  unsigned long remMs = TOTAL_MS - elapsed;
+  if (now - lastDispMs >= 40UL) {
+    lastDispMs = now;
+    drawTimeMs(remMs, false);
+  }
+
+  if (!warn2m && remMs <= 120000UL) { warn2m = true; drawBanner("WARNING: 2 MIN LEFT!", ST77XX_YELLOW, ST77XX_BLACK); beep(60); delay(60); beep(60); }
+  if (!warn1m && remMs <= 60000UL)  { warn1m = true; drawBanner("WARNING: 1 MIN LEFT!", ST77XX_ORANGE, ST77XX_BLACK); beep(120); delay(80); beep(120); }
+  if (!warn30s && remMs <= 30000UL) { warn30s = true; drawBanner("WARNING: 30s LEFT!", ST77XX_RED, ST77XX_WHITE); for (uint8_t i = 0; i < 3; i++) { beep(70); delay(50); } }
+
+  bool trackLow = (digitalRead(TRACK_PIN) == LOW);
+  if (trackLow != trackLatched) {
+    if (!trackChanging) { trackChanging = true; trackChangeMs = now; }
+    else if (now - trackChangeMs >= 30UL) {
+      trackLatched = trackLow; trackChanging = false;
+      if (trackLatched && lives > 0) {
+        lives--;
+        startBlipSound(now);
+        blipHeart(lives, now);
+        if (lives == 0) {
+          state = GAME_OVER;
+          drawBanner("GAME OVER! D3->START", ST77XX_RED, ST77XX_WHITE);
+          return;
+        }
+      }
+    }
+  } else trackChanging = false;
+
+  if (digitalRead(STOP_PIN) == LOW) {
+    if (!stopPending) { stopPending = true; stopMs = now; }
+    else if (now - stopMs >= 30UL) {
+      stopPending = false;
+      state = WIN;
+      drawTimeMs(remMs, true);
+      drawBanner("STOPPED! D3->START", ST77XX_GREEN, ST77XX_BLACK);
+      for (int d : {90, 90, 90, 180}) { beep(d); delay(50); }
+    }
+  } else stopPending = false;
+
+  yield();
+}

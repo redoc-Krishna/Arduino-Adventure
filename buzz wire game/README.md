@@ -8,6 +8,14 @@ An ESP8266 port of the timed Buzz Wire skill game ([reference video](https://www
 - Wiring Guide: [`connections.txt`](connections.txt)
 - Circuit Diagram: [`buzz_wire_circuit.png`](buzz_wire_circuit.png)
 
+## Optional TFT Build
+- Game sketch: [`buzz_wire_tft_nodemcu.ino`](buzz_wire_tft_nodemcu/buzz_wire_tft_nodemcu.ino)
+- Parts: [`components_required.txt`](buzz_wire_tft_nodemcu/components_required.txt)
+- Build layouts: [`breadboard_layout.txt`](buzz_wire_tft_nodemcu/breadboard_layout.txt), [`zero_pcb_layout.txt`](buzz_wire_tft_nodemcu/zero_pcb_layout.txt)
+- Test sketch: [`testing/testing.ino`](buzz_wire_tft_nodemcu/testing/testing.ino)
+- Test wiring: [`testing_breadboard_circuit.png`](buzz_wire_tft_nodemcu/testing/testing_breadboard_circuit.png)
+- Game circuits: [`breadboard`](buzz_wire_tft_nodemcu/buzz_wire_tft_breadboard_circuit.png), [`Zero PCB`](buzz_wire_tft_nodemcu/buzz_wire_zero_pcb_circuit.png)
+
 ## Circuit Diagram
 ![Buzz Wire Circuit Diagram](buzz_wire_circuit.png)
 
