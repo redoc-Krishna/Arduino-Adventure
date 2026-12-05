@@ -11,7 +11,8 @@
  *   VCC -> 3V3 | GND -> GND | I/O -> D1 (GPIO5) [Active LOW]
  *
  * Jumper-Wire Touch Simulation (touch either wire to GND jumper):
- *   TRACK wire -> D6 (GPIO12)  [Touch to GND = simulate wire touch -> Blip 1 Heart + Beep]
+ *   TRACK wire -> RX (GPIO3)   [Touch to GND = simulate wire touch -> Blip 1 Heart + Beep]
+ *                            (Moved from D6 because Hardware SPI claims D6 as MISO!)
  *   STOP wire  -> D3 (GPIO0)   [Touch to GND = STOP/WIN lap; touch again after finish to reset]
  */
 
@@ -19,7 +20,7 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7735.h>
 
-const uint8_t BUZZER = 5, TRACK_PIN = 12, STOP_PIN = 0; // D1, D6, D3
+const uint8_t BUZZER = 5, TRACK_PIN = 3, STOP_PIN = 0; // D1, RX, D3
 const int8_t  TFT_CS = 2, TFT_DC = 4, TFT_RST = -1;     // D4, D2, RST
 
 Adafruit_ST7735 tft = Adafruit_ST7735(TFT_CS, TFT_DC, TFT_RST);
@@ -35,7 +36,7 @@ const uint16_t HEART_BMP[12] = {
   0x1FFC, 0x0FF8, 0x07F0, 0x03E0, 0x01C0, 0x0080
 };
 
-int16_t heartX(uint8_t i) { return 82 + i * 25; }
+int16_t heartX(uint8_t i) { return 62 + i * 22; }
 
 void beep(uint16_t ms) {
   digitalWrite(BUZZER, LOW); delay(ms); digitalWrite(BUZZER, HIGH);
@@ -94,7 +95,7 @@ void drawBanner(const char *msg, uint16_t bg, uint16_t fg) {
 }
 
 void setup() {
-  Serial.begin(115200);
+  Serial.begin(115200, SERIAL_8N1, SERIAL_TX_ONLY);
   pinMode(BUZZER, OUTPUT); digitalWrite(BUZZER, HIGH);
   pinMode(TRACK_PIN, INPUT_PULLUP);
   pinMode(STOP_PIN, INPUT_PULLUP);
@@ -107,15 +108,15 @@ void setup() {
   tft.setTextColor(ST77XX_WHITE, ST77XX_BLUE);
   tft.setTextSize(1); tft.setCursor(18, 7); tft.print("BUZZ WIRE TEST MODE");
   tft.setTextColor(ST77XX_WHITE, ST77XX_BLACK);
-  tft.setCursor(10, 66); tft.print("LIVES:");
+  tft.setCursor(8, 66); tft.print("LIVES:");
 
   drawTimeMs(0, true);
   drawAllHearts(3);
-  drawBanner("D6=HIT | D3=STOP/WIN", ST77XX_GREEN, ST77XX_BLACK);
+  drawBanner("RX=HIT | D3=STOP/WIN", ST77XX_GREEN, ST77XX_BLACK);
   startMs = lastDispMs = millis();
   running = true;
   beep(100);
-  Serial.println("\n--- TEST READY: D6->GND = Hit | D3->GND = Stop/Win ---");
+  Serial.println("\n--- TEST READY: RX->GND = Hit | D3->GND = Stop/Win ---");
 }
 
 void loop() {
@@ -135,7 +136,7 @@ void loop() {
       } else {
         drawAllHearts(3);
         drawTimeMs(0, true);
-        drawBanner("D6=HIT | D3=STOP/WIN", ST77XX_GREEN, ST77XX_BLACK);
+        drawBanner("RX=HIT | D3=STOP/WIN", ST77XX_GREEN, ST77XX_BLACK);
         startMs = lastDispMs = millis();
         trackLatched = false; trackChanging = false;
         running = true;
