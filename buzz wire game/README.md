@@ -11,7 +11,7 @@ The TFT build runs a three-minute countdown, shows three pixel-art hearts, and k
 - Jumper test wiring: [`testing_breadboard_circuit.png`](buzz_wire_tft_nodemcu/testing/testing_breadboard_circuit.png)
 
 ## How to play
-1. Touch endpoint **A** (`D1`) with the grounded wand, then lift to start the three-minute timer.
+1. Touch endpoint **A** (`D3`) with the grounded wand, then lift to start the three-minute timer.
 2. Avoid the track (`D2`). Each touch removes one heart; the third touch ends the run.
 3. Reach endpoint **B** (`D6`) to pause the timer and save the lap time.
 4. Release the wand, then touch the same endpoint again (`B→B`) to reset to `03:00` and arm the reverse lap. Lifting from B starts the timer toward A. After timeout or a third hit, use the endpoint shown by `RESET AT A/B` to reset.
@@ -32,7 +32,7 @@ The test sketch plays one 1500 Hz, 120 ms beep on startup.
 ## Hardware notes
 - Use a **2-pin passive piezo buzzer**. Connect `+` to NodeMCU `D8` (`GPIO15`) and `-` to `GND`; an active buzzer cannot reproduce the different pitches.
 - The TFT uses 3.3 V logic and a 220–330 Ω resistor on its LED backlight. Install the Adafruit GFX and Adafruit ST7735/ST7789 libraries.
-- For the jumper test, keep A (`D3`/`GPIO0`) high during reset and unplug the `RX` track lead while uploading over USB. B uses `D6`/`GPIO12`.
+- In both builds, A is `D3` (`GPIO0`) and B is `D6` (`GPIO12`). Keep the wand off A during reset because GPIO0 must be HIGH for normal boot. In the jumper test, unplug the `RX` track lead while uploading over USB.
 - Switch off the 5 V supply and disconnect `VIN` before USB upload.
 
 ## Circuit diagrams
