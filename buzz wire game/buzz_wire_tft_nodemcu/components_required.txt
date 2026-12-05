@@ -6,7 +6,7 @@ COMPONENTS REQUIRED - BUZZ WIRE GAME (1.8" TFT ZERO PCB BUILD)
 - 1x Solderless Breadboard (+ 8x F-M & 6x M-M Jumpers)
   OR 1x Zero PCB / Perfboard (~7 cm x 9 cm, 2.54 mm pitch) + 2x 15-Pin Female Headers + 1x 8-Pin Female Header + 1x 4-Pin Screw Terminal
 - 1x 220 Ohm (or 330 Ohm) Resistor (1/4W, for TFT LED backlight)
-- 1x 2-Pin Passive Piezo Buzzer (for pitched tones)
+- 1x 3-Pin Buzzer Module (signal, VCC, GND; supply per module rating)
 - 1x 4-Pin Screw Terminal (Course & Wand)
 
 2. Buzz Wire Course & Wand

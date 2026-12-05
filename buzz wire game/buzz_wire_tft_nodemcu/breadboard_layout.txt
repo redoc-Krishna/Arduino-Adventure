@@ -27,7 +27,7 @@ CONNECTIONS - BUZZ WIRE GAME (1.8" TFT BREADBOARD BUILD)
 
 4. THREE-PIN BUZZER MODULE
 --------------------------
-- Signal/input -> NodeMCU D8 (GPIO15)
+- SIG/input -> NodeMCU D8 (GPIO15)
 - VCC -> module-rated supply | GND -> Breadboard (-) GND rail
 
 5. USB FLASHING SAFETY

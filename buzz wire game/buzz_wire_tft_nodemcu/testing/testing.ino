@@ -7,7 +7,7 @@
  *   SDA -> D7 (GPIO13) | SCK -> D5 (GPIO14)
  *
  * 3-Pin Buzzer Module:
- *   Signal/input -> D0 (GPIO16) | VCC -> module-rated supply | GND -> common GND
+ *   SIG/input -> D0 (GPIO16) | VCC -> module-rated supply | GND -> common GND
  *
  * Separate Test Jumper Wires (touch each to GND):
  *   A -> D1 (GPIO5)      [Touch GND to arm, lift to start]

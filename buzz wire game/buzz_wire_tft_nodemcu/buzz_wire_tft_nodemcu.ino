@@ -13,7 +13,7 @@
  *   SDA -> D7 (GPIO13) [SPI MOSI] | SCK -> D5 (GPIO14) [SPI SCK]
  *   (RX/GPIO3 is completely free — no unplugging needed for USB flashing!)
  *
- * Output: Buzzer module signal/input -> D8 (GPIO15)
+ * Output: 3-pin buzzer module SIG/input -> D8 (GPIO15)
  * Libraries: Adafruit GFX Library + Adafruit ST7735 and ST7789 Library
  */
 
