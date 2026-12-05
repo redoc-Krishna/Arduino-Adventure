@@ -36,8 +36,9 @@ unsigned long startMs = 0, lastDispMs = 0, armMs = 0, liftMs = 0;
 bool trackLatched = false, trackChanging = false, stopPending = false;
 bool stopResetDone = false;
 bool warn2m = false, warn1m = false, warn30s = false;
+bool buzzerTimed = false;
 unsigned long trackChangeMs = 0, stopPressMs = 0;
-unsigned long warningAt = 0;
+unsigned long warningAt = 0, buzzerOffMs = 0;
 uint8_t warning = 0, warningStep = 0;
 bool blipActive = false;
 uint8_t blipIndex = 0, blipFrame = 0, pendingBlips = 0;
@@ -54,6 +55,22 @@ const uint16_t HEART_BMP[12] = {
 int16_t heartX(uint8_t i) { return 82 + i * 25; }
 const int16_t HEART_Y = 63;
 
+void stopBuzzer() {
+  noTone(BUZZER);
+  digitalWrite(BUZZER, HIGH); // The original low-trigger buzzer is off at HIGH.
+  buzzerTimed = false;
+}
+
+void beep(uint16_t frequency, uint16_t ms) {
+  tone(BUZZER, frequency, ms);
+  buzzerOffMs = millis() + ms;
+  buzzerTimed = true;
+}
+
+void updateBuzzer(unsigned long now) {
+  if (buzzerTimed && (int32_t)(now - buzzerOffMs) >= 0) stopBuzzer();
+}
+
 void drawHeart(uint8_t idx) {
   int16_t hx = heartX(idx);
   tft.fillRect(hx - 1, HEART_Y - 5, 22, 18, ST77XX_BLACK);
@@ -68,7 +85,7 @@ void drawAllHearts(uint8_t count) {
   lives = count;
   blipActive = false;
   pendingBlips = 0;
-  noTone(BUZZER);
+  stopBuzzer();
   for (uint8_t i = 0; i < 3; i++) {
     if (i < lives) drawHeart(i);
     else tft.fillRect(heartX(i) - 1, HEART_Y - 5, 22, 18, ST77XX_BLACK);
@@ -152,8 +169,6 @@ void drawStatusBanner(const char *msg, uint16_t bg, uint16_t fg) {
   tft.print(msg);
 }
 
-void beep(uint16_t frequency, uint16_t ms) { tone(BUZZER, frequency, ms); }
-
 void updateWarnings(uint32_t remaining, unsigned long now) {
   if (!warning) {
     if (!warn2m && remaining <= 120000UL) {
@@ -208,7 +223,7 @@ void saveScore(uint32_t ms) {
 void setup() {
   Serial.begin(115200);
   pinMode(START_PIN, INPUT_PULLUP); pinMode(TRACK_PIN, INPUT_PULLUP); pinMode(STOP_PIN, INPUT_PULLUP);
-  pinMode(BUZZER, OUTPUT); noTone(BUZZER);
+  pinMode(BUZZER, OUTPUT); stopBuzzer();
 
   tft.initR(INITR_BLACKTAB);
   tft.setSPISpeed(27000000);
@@ -232,6 +247,7 @@ void setup() {
 
 void loop() {
   unsigned long now = millis();
+  updateBuzzer(now);
   updateBlipHeart(now);
 
   if (state == IDLE || state == GAME_OVER || state == WIN) {
@@ -343,7 +359,7 @@ void loop() {
       Serial.printf("FINISHED in %.2fs!\n", finalMs / 1000.0);
       const uint16_t notes[] = {523, 659, 784, 1047};
       for (uint16_t note : notes) { beep(note, 120); delay(140); }
-      noTone(BUZZER);
+      stopBuzzer();
       Serial.println("Rest wand on START & lift to play again.");
     }
   } else stopPending = false;

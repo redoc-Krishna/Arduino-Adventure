@@ -35,7 +35,8 @@ bool trackLatched = false, trackChanging = false, stopPending = false;
 bool stopResetDone = false;
 bool warn2m = false, warn1m = false, warn30s = false;
 uint8_t warning = 0, warningStep = 0;
-unsigned long warningAt = 0;
+unsigned long warningAt = 0, buzzerOffMs = 0;
+bool buzzerTimed = false;
 bool blipActive = false;
 uint8_t blipIndex = 0, blipFrame = 0, pendingBlips = 0;
 unsigned long blipFrameMs = 0;
@@ -48,13 +49,27 @@ const uint16_t HEART_BMP[12] = {
 
 int16_t heartX(uint8_t i) { return 52 + i * 26; }
 
-void beep(uint16_t frequency, uint16_t ms) { tone(BUZZER, frequency, ms); }
+void stopBuzzer() {
+  noTone(BUZZER);
+  digitalWrite(BUZZER, HIGH); // The original low-trigger buzzer is off at HIGH.
+  buzzerTimed = false;
+}
+
+void beep(uint16_t frequency, uint16_t ms) {
+  tone(BUZZER, frequency, ms);
+  buzzerOffMs = millis() + ms;
+  buzzerTimed = true;
+}
+
+void updateBuzzer(unsigned long now) {
+  if (buzzerTimed && (int32_t)(now - buzzerOffMs) >= 0) stopBuzzer();
+}
 
 void drawAllHearts(uint8_t count) {
   lives = count;
   blipActive = false;
   pendingBlips = 0;
-  noTone(BUZZER);
+  stopBuzzer();
   for (uint8_t i = 0; i < 3; i++) {
     int16_t hx = heartX(i);
     tft.fillRect(hx - 2, 52, 26, 24, ST77XX_BLACK);
@@ -172,7 +187,7 @@ void updateWarnings(uint32_t remaining, unsigned long now) {
 }
 
 void setup() {
-  pinMode(BUZZER, OUTPUT); noTone(BUZZER);
+  pinMode(BUZZER, OUTPUT); stopBuzzer();
   pinMode(START_PIN, INPUT_PULLUP);
   pinMode(TRACK_PIN, INPUT_PULLUP);
   pinMode(STOP_PIN, INPUT_PULLUP);
@@ -195,6 +210,7 @@ void setup() {
 
 void loop() {
   unsigned long now = millis();
+  updateBuzzer(now);
   updateBlipHeart(now);
 
   if (state == IDLE || state == GAME_OVER || state == WIN) {
@@ -299,7 +315,7 @@ void loop() {
       drawBanner("STOPPED! D3->START", ST77XX_GREEN, ST77XX_BLACK);
       const uint16_t notes[] = {523, 659, 784, 1047};
       for (uint16_t note : notes) { beep(note, 120); delay(140); }
-      noTone(BUZZER);
+      stopBuzzer();
     }
   } else stopPending = false;
 
