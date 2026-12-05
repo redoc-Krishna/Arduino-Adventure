@@ -12,19 +12,20 @@
  *
  * Jumper-Wire Touch Simulation (touch either wire to GND jumper):
  *   TRACK wire -> D6 (GPIO12)  [Touch to GND = simulate wire touch -> Blip 1 Heart + Beep]
- *   START wire -> D3 (GPIO0)   [Touch to GND & lift = reset 3 Hearts & restart timer]
+ *   STOP wire  -> D3 (GPIO0)   [Touch to GND = STOP/WIN lap; touch again after finish to reset]
  */
 
 #include <SPI.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7735.h>
 
-const uint8_t BUZZER = 5, TRACK_PIN = 12, START_PIN = 0; // D1, D6, D3
-const int8_t  TFT_CS = 2, TFT_DC = 4, TFT_RST = -1;      // D4, D2, RST
+const uint8_t BUZZER = 5, TRACK_PIN = 12, STOP_PIN = 0; // D1, D6, D3
+const int8_t  TFT_CS = 2, TFT_DC = 4, TFT_RST = -1;     // D4, D2, RST
 
 Adafruit_ST7735 tft = Adafruit_ST7735(TFT_CS, TFT_DC, TFT_RST);
 
 uint8_t lives = 3;
+bool running = true;
 unsigned long startMs = 0, lastDispMs = 0, trackChangeMs = 0;
 bool trackLatched = false, trackChanging = false;
 char prevTime[7] = "      ";
@@ -96,7 +97,7 @@ void setup() {
   Serial.begin(115200);
   pinMode(BUZZER, OUTPUT); digitalWrite(BUZZER, HIGH);
   pinMode(TRACK_PIN, INPUT_PULLUP);
-  pinMode(START_PIN, INPUT_PULLUP);
+  pinMode(STOP_PIN, INPUT_PULLUP);
 
   tft.initR(INITR_BLACKTAB);
   tft.setSPISpeed(27000000);
@@ -110,28 +111,41 @@ void setup() {
 
   drawTimeMs(0, true);
   drawAllHearts(3);
-  drawBanner("TOUCH D6-GND TO TEST!", ST77XX_GREEN, ST77XX_BLACK);
+  drawBanner("D6=HIT | D3=STOP/WIN", ST77XX_GREEN, ST77XX_BLACK);
   startMs = lastDispMs = millis();
+  running = true;
   beep(100);
-  Serial.println("\n--- TEST READY: Touch D6 to GND to simulate hit; D3 to GND to reset ---");
+  Serial.println("\n--- TEST READY: D6->GND = Hit | D3->GND = Stop/Win ---");
 }
 
 void loop() {
   unsigned long now = millis();
 
-  if (digitalRead(START_PIN) == LOW) {
+  if (digitalRead(STOP_PIN) == LOW) {
     delay(40);
-    if (digitalRead(START_PIN) == LOW) {
-      while (digitalRead(START_PIN) == LOW) yield();
-      drawAllHearts(3);
-      drawTimeMs(0, true);
-      drawBanner("RESET! TOUCH D6-GND!", ST77XX_GREEN, ST77XX_BLACK);
-      startMs = lastDispMs = millis();
-      trackLatched = false; trackChanging = false;
-      beep(80);
-      Serial.println("RESET: 3 Hearts restored.");
+    if (digitalRead(STOP_PIN) == LOW) {
+      while (digitalRead(STOP_PIN) == LOW) yield();
+      if (running) {
+        running = false;
+        uint32_t finalMs = now - startMs;
+        drawTimeMs(finalMs, true);
+        drawBanner("STOPPED! D3->GND=AGAIN", ST77XX_CYAN, ST77XX_BLACK);
+        for (int d : {90, 90, 90, 180}) { beep(d); delay(50); }
+        Serial.printf("STOPPED at %.2fs! Touch D3->GND again to restart.\n", finalMs / 1000.0);
+      } else {
+        drawAllHearts(3);
+        drawTimeMs(0, true);
+        drawBanner("D6=HIT | D3=STOP/WIN", ST77XX_GREEN, ST77XX_BLACK);
+        startMs = lastDispMs = millis();
+        trackLatched = false; trackChanging = false;
+        running = true;
+        beep(80);
+        Serial.println("RESTARTED: 3 Hearts restored.");
+      }
     }
   }
+
+  if (!running) { yield(); return; }
 
   if (lives > 0 && now - lastDispMs >= 40UL) {
     lastDispMs = now;
@@ -150,7 +164,10 @@ void loop() {
         if (lives == 0) delay(350);
         digitalWrite(BUZZER, HIGH);
         Serial.printf("TRACK TOUCH! Lives left: %u/3\n", lives);
-        if (lives == 0) drawBanner("GAME OVER! D3->GND RESET", ST77XX_RED, ST77XX_WHITE);
+        if (lives == 0) {
+          running = false;
+          drawBanner("GAME OVER! D3->GND=RST", ST77XX_RED, ST77XX_WHITE);
+        }
       }
     }
   } else trackChanging = false;
