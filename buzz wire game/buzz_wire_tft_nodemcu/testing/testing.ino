@@ -33,7 +33,7 @@ const unsigned long TOTAL_MS = 180000UL; // 3-minute countdown
 unsigned long startMs = 0, lastDispMs = 0, trackChangeMs = 0, armMs = 0, liftMs = 0, stopMs = 0;
 bool trackLatched = false, trackChanging = false, stopPending = false;
 bool warn2m = false, warn1m = false, warn30s = false;
-char prevTime[6] = "     ";
+char prevTime[9] = "        ";
 
 const uint16_t HEART_BMP[12] = {
   0x1C1C, 0x3E3E, 0x7F7F, 0x7FFF, 0x7FFF, 0x3FFE,
@@ -59,42 +59,42 @@ void drawAllHearts(uint8_t count) {
   }
 }
 
-// Avengers: Infinity War Thanos Snap "Blip" dust-dispersion animation
+// Avengers: Infinity War Thanos Snap "Blip" dust-dispersion animation (~910ms)
 void blipHeart(uint8_t idx) {
   int16_t hx = heartX(idx);
   const uint16_t dustCols[4] = {0xFD20, 0xFC00, 0x8410, 0x4208}; // Gold, orange, ash, dark ash
-  for (uint8_t f = 1; f <= 10; f++) {
-    tft.fillRect(hx - 2, 54, 24, 22, ST77XX_BLACK);
+  for (uint8_t f = 1; f <= 14; f++) {
+    tft.fillRect(hx - 2, 52, 26, 24, ST77XX_BLACK);
     for (uint8_t r = 0; r < 12; r++) {
       for (uint8_t c = 0; c < 15; c++) {
         if (!((HEART_BMP[r] >> (14 - c)) & 1)) continue;
         uint8_t thresh = c + ((r * 3) & 3);
-        if (thresh > f * 2) {
+        if (thresh > (f * 3) / 2) {
           tft.drawPixel(hx + c, 63 + r, ST77XX_RED);
-        } else if (thresh + 5 >= f * 2 && f < 10) {
+        } else if (thresh + 6 >= (f * 3) / 2 && f < 14) {
           int16_t dx = hx + c + (f / 2) + ((r + f) & 1);
           int16_t dy = 63 + r - (f / 2) - ((c * 3) & 1);
-          if (dx >= 0 && dx < 160 && dy >= 54 && dy < 76) {
+          if (dx >= 0 && dx < 160 && dy >= 52 && dy < 76) {
             tft.drawPixel(dx, dy, dustCols[(r + c + f) & 3]);
           }
         }
       }
     }
-    delay(45);
+    delay(65);
   }
-  tft.fillRect(hx - 2, 54, 24, 22, ST77XX_BLACK);
+  tft.fillRect(hx - 2, 52, 26, 24, ST77XX_BLACK);
 }
 
 void drawTimeMs(uint32_t remMs, bool force) {
-  uint32_t sec = (remMs + 999UL) / 1000UL;
-  if (remMs == 0) sec = 0;
-  char buf[6];
-  snprintf(buf, sizeof(buf), "%02lu:%02lu", sec / 60UL, sec % 60UL);
-  tft.setTextSize(3);
+  uint32_t totalSec = remMs / 1000UL;
+  uint32_t cs = (remMs % 1000UL) / 10UL;
+  char buf[9];
+  snprintf(buf, sizeof(buf), "%02lu:%02lu.%02lu", totalSec / 60UL, totalSec % 60UL, cs);
+  tft.setTextSize(2);
   tft.setTextColor(ST77XX_CYAN, ST77XX_BLACK);
-  for (uint8_t i = 0; i < 5; i++) {
+  for (uint8_t i = 0; i < 8; i++) {
     if (force || buf[i] != prevTime[i]) {
-      tft.setCursor(26 + i * 18, 32);
+      tft.setCursor(28 + i * 12, 34);
       tft.write(buf[i]);
       prevTime[i] = buf[i];
     }
@@ -176,7 +176,7 @@ void loop() {
   }
 
   unsigned long remMs = TOTAL_MS - elapsed;
-  if (now - lastDispMs >= 100UL) {
+  if (now - lastDispMs >= 40UL) {
     lastDispMs = now;
     drawTimeMs(remMs, false);
   }
