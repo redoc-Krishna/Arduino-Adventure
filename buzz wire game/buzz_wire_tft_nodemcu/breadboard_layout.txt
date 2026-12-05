@@ -10,7 +10,7 @@ CONNECTIONS - BUZZ WIRE GAME (1.8" TFT BREADBOARD BUILD)
 2. BUZZ WIRE COURSE & WAND (INPUT_PULLUP, ALTERNATING A/B LAPS)
 -----------------------------------------------------------------
 - Handheld Wand Loop -> Breadboard (-) GND rail
-- A Copper Pad       -> NodeMCU D3 (GPIO0)  [Keep wand off A during reset]
+- A Copper Pad       -> NodeMCU D1 (GPIO5)
 - Curved Wire Track  -> NodeMCU D2 (GPIO4)
 - B Copper Pad       -> NodeMCU D6 (GPIO12) [Laps alternate A->B, then B->A]
 
@@ -25,11 +25,11 @@ CONNECTIONS - BUZZ WIRE GAME (1.8" TFT BREADBOARD BUILD)
 - SDA (MOSI) -> NodeMCU D7 (GPIO13)
 - SCK (CLK)  -> NodeMCU D5 (GPIO14)
 
-4. PASSIVE PIEZO BUZZER
------------------------------
-- (+) -> NodeMCU D8 (GPIO15) | (-) -> Breadboard (-) GND rail
+4. THREE-PIN BUZZER MODULE
+--------------------------
+- Signal/input -> NodeMCU D8 (GPIO15)
+- VCC -> module-rated supply | GND -> Breadboard (-) GND rail
 
 5. USB FLASHING SAFETY
 ----------------------
 - Flip 5V ON/OFF switch OFF and disconnect VIN before USB upload (RX is free).
-- Keep the wand off A/D3 during reset; GPIO0 must be HIGH for normal boot.

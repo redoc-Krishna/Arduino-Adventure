@@ -3,7 +3,7 @@
  * TFT Build (Zero PCB / Perfboard or breadboard)
  * -----------------------------------------------------------------------------------------
  * Inputs (Wand connected to Common GND Bus, INPUT_PULLUP):
- *   A Pad      -> D3 (GPIO0)   [Touch to arm; lift to start; keep HIGH during reset]
+ *   A Pad      -> D1 (GPIO5)   [Touch to arm; lift to start]
  *   Wire Track -> D2 (GPIO4)
  *   B Pad      -> D6 (GPIO12)  [A/B alternate each lap]
  *
@@ -13,7 +13,7 @@
  *   SDA -> D7 (GPIO13) [SPI MOSI] | SCK -> D5 (GPIO14) [SPI SCK]
  *   (RX/GPIO3 is completely free — no unplugging needed for USB flashing!)
  *
- * Output: Passive piezo buzzer (+) -> D8 (GPIO15), (-) -> GND
+ * Output: Buzzer module signal/input -> D8 (GPIO15)
  * Libraries: Adafruit GFX Library + Adafruit ST7735 and ST7789 Library
  */
 
@@ -22,7 +22,7 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7735.h>
 
-const uint8_t A_PIN = 0, B_PIN = 12, TRACK_PIN = 4, BUZZER = 15;
+const uint8_t A_PIN = 5, B_PIN = 12, TRACK_PIN = 4, BUZZER = 15;
 const int8_t  TFT_CS = 2, TFT_DC = 16, TFT_RST = -1; // CS->D4, DC->D0, RST->NodeMCU RST
 
 Adafruit_ST7735 tft = Adafruit_ST7735(TFT_CS, TFT_DC, TFT_RST);
@@ -258,7 +258,7 @@ void setup() {
   drawAllHearts(3);
   drawStatusBanner("TOUCH A TO START", ST77XX_BLUE, ST77XX_WHITE);
   drawLeaderboard();
-  Serial.println("\n--- BUZZ WIRE (1.8\" TFT) READY --- Touch A & lift off! Keep A clear during reset.");
+  Serial.println("\n--- BUZZ WIRE (1.8\" TFT) READY --- Touch A & lift off!");
 }
 
 void loop() {

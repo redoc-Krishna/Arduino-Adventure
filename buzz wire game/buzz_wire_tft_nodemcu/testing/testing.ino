@@ -6,11 +6,11 @@
  *   CS  -> D4 (GPIO2) | RST -> RST (-1) | DC -> D2 (GPIO4)
  *   SDA -> D7 (GPIO13) | SCK -> D5 (GPIO14)
  *
- * Passive Piezo Buzzer:
- *   (+) -> D1 (GPIO5) | (-) -> GND
+ * 3-Pin Buzzer Module:
+ *   Signal/input -> D0 (GPIO16) | VCC -> module-rated supply | GND -> common GND
  *
  * Separate Test Jumper Wires (touch each to GND):
- *   A -> D3 (GPIO0)      [Keep high during reset; touch GND to arm, lift to start]
+ *   A -> D1 (GPIO5)      [Touch GND to arm, lift to start]
  *   B -> D6 (GPIO12)     [Finish a lap; same-pad touch resets, lift starts reverse lap]
  *   TRACK -> RX (GPIO3)  [Touch to GND = Blip 1 Heart (Infinity War dust) + Beep]
  *   (Unplug RX while uploading code via USB!)
@@ -20,7 +20,7 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7735.h>
 
-const uint8_t BUZZER = 5, A_PIN = 0, B_PIN = 12, TRACK_PIN = 3; // D1, D3, D6, RX
+const uint8_t BUZZER = 16, A_PIN = 5, B_PIN = 12, TRACK_PIN = 3; // D0, D1, D6, RX
 const int8_t  TFT_CS = 2, TFT_DC = 4, TFT_RST = -1;                   // D4, D2, RST
 
 Adafruit_ST7735 tft = Adafruit_ST7735(TFT_CS, TFT_DC, 13, 14, TFT_RST);
@@ -219,7 +219,7 @@ void setup() {
 
   drawTimeMs(TOTAL_MS, true);
   drawAllHearts(3);
-  drawBanner("A(D3)->GND TO START", ST77XX_BLUE, ST77XX_WHITE);
+  drawBanner("A(D1)->GND TO START", ST77XX_BLUE, ST77XX_WHITE);
   beep(1500, 120);
 }
 

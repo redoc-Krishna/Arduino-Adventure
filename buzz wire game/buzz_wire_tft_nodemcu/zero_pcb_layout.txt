@@ -23,9 +23,10 @@ B. 1.8" ST7735 SPI TFT Display (8-Pin Female Header, 3.3V Logic)
    - SDA (MOSI) ---> NodeMCU D7 (GPIO13) [Hardware SPI MOSI]
    - SCK (CLK)  ---> NodeMCU D5 (GPIO14) [Hardware SPI SCK]
 
-C. Passive Piezo Buzzer & 4-Pin Course Terminal
-   - Buzzer (+) -> NodeMCU D8 (GPIO15) | (-) -> Common GND Bus
-   - A Pad      ---> NodeMCU D3 (GPIO0)  [Keep HIGH during reset]
+C. Three-Pin Buzzer Module & 4-Pin Course Terminal
+   - Buzzer signal/input -> NodeMCU D8 (GPIO15)
+   - Buzzer VCC -> module-rated supply | GND -> Common GND Bus
+   - A Pad      ---> NodeMCU D1 (GPIO5)
    - Wire Track ---> NodeMCU D2 (GPIO4)
    - B Pad      ---> NodeMCU D6 (GPIO12) [Alternate lap endpoint]
    - Wand Loop  ---> Common GND Bus
@@ -36,7 +37,6 @@ C. Passive Piezo Buzzer & 4-Pin Course Terminal
 2. SAFETY CHECKS
 ----------------
 - RX (GPIO3) is completely unused on this TFT Zero PCB build!
-- Keep the wand off A/D3 during reset; GPIO0 must be HIGH for normal boot.
 - Verify continuity (no short VIN/GND or 3V3/GND) before inserting NodeMCU.
 - USB Upload: turn 5V switch OFF and unplug NodeMCU/VIN before connecting USB.
 ================================================================================
