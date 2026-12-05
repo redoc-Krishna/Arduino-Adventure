@@ -1,7 +1,7 @@
 /*
  * Minimal TFT + Buzzer + Separate A / B / TRACK Jumper Test (NodeMCU ESP8266)
  *
- * 1.8" ST7735 TFT (Hardware SPI, 3.3V):
+ * 1.8" ST7735 TFT (Software SPI, 3.3V):
  *   VCC -> 3V3 | LED -> 330R/220R -> 3V3 | GND -> GND
  *   CS  -> D4 (GPIO2) | RST -> RST (-1) | DC -> D2 (GPIO4)
  *   SDA -> D7 (GPIO13) | SCK -> D5 (GPIO14)
@@ -23,7 +23,7 @@
 const uint8_t BUZZER = 5, A_PIN = 0, B_PIN = 12, TRACK_PIN = 3; // D1, D3, D6, RX
 const int8_t  TFT_CS = 2, TFT_DC = 4, TFT_RST = -1;                   // D4, D2, RST
 
-Adafruit_ST7735 tft = Adafruit_ST7735(TFT_CS, TFT_DC, TFT_RST);
+Adafruit_ST7735 tft = Adafruit_ST7735(TFT_CS, TFT_DC, 13, 14, TFT_RST);
 
 enum State { IDLE, ARMED, PLAYING, GAME_OVER, WIN };
 State state = IDLE;
@@ -209,7 +209,6 @@ void setup() {
   pinMode(TRACK_PIN, INPUT_PULLUP);
 
   tft.initR(INITR_BLACKTAB);
-  tft.setSPISpeed(27000000);
   tft.setRotation(1);
   tft.fillScreen(ST77XX_BLACK);
   tft.fillRect(0, 0, 160, 22, ST77XX_BLUE);
