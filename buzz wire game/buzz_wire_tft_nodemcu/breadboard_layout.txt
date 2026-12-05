@@ -7,12 +7,12 @@ CONNECTIONS - BUZZ WIRE GAME (1.8" TFT BREADBOARD BUILD)
 - 5V Adapter (+)     -> ON/OFF Switch -> NodeMCU VIN (5V)
 - 5V Adapter (-)     -> Breadboard (-) GND rail
 
-2. BUZZ WIRE COURSE & WAND (INPUT_PULLUP, LIFT-TO-START)
---------------------------------------------------------
+2. BUZZ WIRE COURSE & WAND (INPUT_PULLUP, ALTERNATING A/B LAPS)
+-----------------------------------------------------------------
 - Handheld Wand Loop -> Breadboard (-) GND rail
-- START Copper Pad   -> NodeMCU D1 (GPIO5)  [Rest wand to arm; lift off to start!]
+- A Copper Pad       -> NodeMCU D1 (GPIO5)  [First start endpoint]
 - Curved Wire Track  -> NodeMCU D2 (GPIO4)
-- STOP Copper Pad    -> NodeMCU D6 (GPIO12)
+- B Copper Pad       -> NodeMCU D6 (GPIO12) [Laps alternate A->B, then B->A]
 
 3. 1.8" ST7735 SPI TFT DISPLAY (8x F-M Jumpers, 3.3V Logic)
 -----------------------------------------------------------

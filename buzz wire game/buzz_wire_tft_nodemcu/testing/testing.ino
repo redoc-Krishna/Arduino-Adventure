@@ -1,5 +1,5 @@
 /*
- * Minimal TFT + Buzzer + Separate START / TRACK / STOP Jumper Test (NodeMCU ESP8266)
+ * Minimal TFT + Buzzer + Separate A / B / TRACK Jumper Test (NodeMCU ESP8266)
  *
  * 1.8" ST7735 TFT (Hardware SPI, 3.3V):
  *   VCC -> 3V3 | LED -> 330R/220R -> 3V3 | GND -> GND
@@ -10,17 +10,17 @@
  *   (+) -> D1 (GPIO5) | (-) -> GND
  *
  * Separate Test Jumper Wires (touch each to GND):
- *   START -> D3 (GPIO0)  [Keep high during reset; touch GND to arm, lift to start]
+ *   A -> D3 (GPIO0)      [Keep high during reset; touch GND to arm, lift to start]
+ *   B -> D6 (GPIO12)     [Finish a lap; same-pad touch resets, lift starts reverse lap]
  *   TRACK -> RX (GPIO3)  [Touch to GND = Blip 1 Heart (Infinity War dust) + Beep]
- *   STOP  -> TX (GPIO1)  [Touch to GND = finish; reconnect after stop to reset 03:00]
- *   (Unplug RX & TX wires while uploading code via USB!)
+ *   (Unplug RX while uploading code via USB!)
  */
 
 #include <SPI.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7735.h>
 
-const uint8_t BUZZER = 5, START_PIN = 0, TRACK_PIN = 3, STOP_PIN = 1; // D1, D3, RX, TX
+const uint8_t BUZZER = 5, A_PIN = 0, B_PIN = 12, TRACK_PIN = 3; // D1, D3, D6, RX
 const int8_t  TFT_CS = 2, TFT_DC = 4, TFT_RST = -1;                   // D4, D2, RST
 
 Adafruit_ST7735 tft = Adafruit_ST7735(TFT_CS, TFT_DC, TFT_RST);
@@ -33,6 +33,7 @@ const unsigned long TOTAL_MS = 180000UL; // 3-minute countdown
 unsigned long startMs = 0, lastDispMs = 0, trackChangeMs = 0, armMs = 0, liftMs = 0, stopMs = 0;
 bool trackLatched = false, trackChanging = false, stopPending = false;
 bool stopResetDone = false;
+bool startAtA = true;
 bool warn2m = false, warn1m = false, warn30s = false;
 uint8_t warning = 0, warningStep = 0;
 unsigned long warningAt = 0, buzzerOffMs = 0;
@@ -48,6 +49,8 @@ const uint16_t HEART_BMP[12] = {
 };
 
 int16_t heartX(uint8_t i) { return 52 + i * 26; }
+uint8_t startPin() { return startAtA ? A_PIN : B_PIN; }
+uint8_t targetPin() { return startAtA ? B_PIN : A_PIN; }
 
 void stopBuzzer() {
   noTone(BUZZER);
@@ -188,9 +191,9 @@ void updateWarnings(uint32_t remaining, unsigned long now) {
 
 void setup() {
   pinMode(BUZZER, OUTPUT); stopBuzzer();
-  pinMode(START_PIN, INPUT_PULLUP);
+  pinMode(A_PIN, INPUT_PULLUP);
+  pinMode(B_PIN, INPUT_PULLUP);
   pinMode(TRACK_PIN, INPUT_PULLUP);
-  pinMode(STOP_PIN, INPUT_PULLUP);
 
   tft.initR(INITR_BLACKTAB);
   tft.setSPISpeed(27000000);
@@ -204,7 +207,7 @@ void setup() {
 
   drawTimeMs(TOTAL_MS, true);
   drawAllHearts(3);
-  drawBanner("D3->GND TO ARM/START", ST77XX_BLUE, ST77XX_WHITE);
+  drawBanner("A(D3)->GND TO START", ST77XX_BLUE, ST77XX_WHITE);
   beep(1500, 120);
 }
 
@@ -214,31 +217,35 @@ void loop() {
   updateBlipHeart(now);
 
   if (state == IDLE || state == GAME_OVER || state == WIN) {
-    if ((state == GAME_OVER || state == WIN) && !blipActive && !pendingBlips) {
-      if (digitalRead(STOP_PIN) == LOW) {
+    if (state != IDLE) {
+      if (state == GAME_OVER && (blipActive || pendingBlips)) { yield(); return; }
+      if (digitalRead(startPin()) == LOW) {
         if (!stopResetDone) {
           if (!stopPending) { stopPending = true; stopMs = now; }
           else if (now - stopMs >= 30UL) {
             stopPending = false;
             stopResetDone = true;
+            drawAllHearts(3);
             drawTimeMs(TOTAL_MS, true);
-            drawBanner("RESET - D3->START", ST77XX_BLUE, ST77XX_WHITE);
+            drawBanner(startAtA ? "A RESET - LIFT TO GO" : "B RESET - LIFT TO GO", ST77XX_BLUE, ST77XX_WHITE);
+            state = ARMED;
+            liftMs = 0;
             beep(880, 80);
           }
         }
         yield(); return;
       }
       stopPending = stopResetDone = false;
+      yield(); return;
     }
 
-    if (digitalRead(START_PIN) == LOW) {
+    if (digitalRead(startPin()) == LOW) {
       if (!armMs) armMs = now ? now : 1;
       else if (now - armMs >= 30UL) {
         armMs = 0;
-        if (digitalRead(STOP_PIN) == LOW) { beep(300, 150); return; }
         drawAllHearts(3);
         drawTimeMs(TOTAL_MS, true);
-        drawBanner("ARMED! LIFT D3->GO!", ST77XX_YELLOW, ST77XX_BLACK);
+        drawBanner(startAtA ? "A READY - LIFT TO GO" : "B READY - LIFT TO GO", ST77XX_YELLOW, ST77XX_BLACK);
         liftMs = 0; state = ARMED;
         beep(1000, 80);
       }
@@ -247,16 +254,15 @@ void loop() {
   }
 
   if (state == ARMED) {
-    if (digitalRead(START_PIN) == HIGH) {
+    if (digitalRead(startPin()) == HIGH) {
       if (!liftMs) liftMs = now ? now : 1;
       else if (now - liftMs >= 20UL) {
-        if (digitalRead(STOP_PIN) == LOW) { beep(300, 150); liftMs = 0; return; }
         liftMs = 0;
         startMs = lastDispMs = millis();
         trackLatched = false; trackChanging = false; stopPending = false;
         stopResetDone = false;
         warn2m = warn1m = warn30s = false; warning = warningStep = 0;
-        drawBanner("RX=HIT | TX=STOP/WIN", ST77XX_ORANGE, ST77XX_BLACK);
+        drawBanner("RX=HIT | A/B ALTERNATE", ST77XX_ORANGE, ST77XX_BLACK);
         state = PLAYING;
         beep(1500, 120);
       }
@@ -268,10 +274,11 @@ void loop() {
   unsigned long elapsed = now - startMs;
   if (elapsed >= TOTAL_MS) {
     state = GAME_OVER;
+    startAtA = !startAtA;
     stopPending = false;
     stopResetDone = true;
     drawTimeMs(0, true);
-    drawBanner("TIME UP! D3->START", ST77XX_RED, ST77XX_WHITE);
+    drawBanner(startAtA ? "TIME UP! RESET AT A" : "TIME UP! RESET AT B", ST77XX_RED, ST77XX_WHITE);
     beep(300, 600);
     yield(); return;
   }
@@ -296,23 +303,25 @@ void loop() {
         else beep(500, 180);
         if (lives == 0) {
           state = GAME_OVER;
+          startAtA = !startAtA;
           stopPending = false;
           stopResetDone = true;
-          drawBanner("GAME OVER! D3->START", ST77XX_RED, ST77XX_WHITE);
+          drawBanner(startAtA ? "GAME OVER - RESET AT A" : "GAME OVER - RESET AT B", ST77XX_RED, ST77XX_WHITE);
           return;
         }
       }
     }
   } else trackChanging = false;
 
-  if (digitalRead(STOP_PIN) == LOW) {
+  if (digitalRead(targetPin()) == LOW) {
     if (!stopPending) { stopPending = true; stopMs = now; }
     else if (now - stopMs >= 30UL) {
       stopPending = false;
+      startAtA = !startAtA;
       state = WIN;
       stopResetDone = true;
       drawTimeMs(remMs, true);
-      drawBanner("STOPPED! D3->START", ST77XX_GREEN, ST77XX_BLACK);
+      drawBanner(startAtA ? "A STOPPED - TOUCH A" : "B STOPPED - TOUCH B", ST77XX_GREEN, ST77XX_BLACK);
       const uint16_t notes[] = {523, 659, 784, 1047};
       for (uint16_t note : notes) { beep(note, 120); delay(140); }
       stopBuzzer();

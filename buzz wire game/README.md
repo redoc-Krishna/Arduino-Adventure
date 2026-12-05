@@ -11,16 +11,15 @@ The TFT build runs a three-minute countdown, shows three pixel-art hearts, and k
 - Jumper test wiring: [`testing_breadboard_circuit.png`](buzz_wire_tft_nodemcu/testing/testing_breadboard_circuit.png)
 
 ## How to play
-1. Rest the grounded wand on **START** (`D1`) to arm the game.
-2. Lift the wand to start the timer.
-3. Avoid the track (`D2`). Each touch removes one heart; the third touch ends the game.
-4. Reach **STOP** (`D6`) before time or lives run out to win and save your elapsed time in the Top-3 EEPROM leaderboard.
-5. After a win, timeout, or game over, release the wand and touch **STOP** again to reset the display to `03:00.00`. In the jumper test, disconnect and reconnect **STOP** to GND. The reset leaves the timer stopped; use **START** to arm, then lift the wand to begin.
+1. Touch endpoint **A** (`D1`) with the grounded wand, then lift to start the three-minute timer.
+2. Avoid the track (`D2`). Each touch removes one heart; the third touch ends the run.
+3. Reach endpoint **B** (`D6`) to pause the timer and save the lap time.
+4. Release the wand, then touch the same endpoint again (`B→B`) to reset to `03:00` and arm the reverse lap. Lifting from B starts the timer toward A. After timeout or a third hit, use the endpoint shown by `RESET AT A/B` to reset.
+5. When the lap stops at A, repeat with `A→A` to reset and arm the next lap toward B. The endpoints alternate this way. In the jumper test, touch the same endpoint input to GND again to reset; lifting it starts the reverse lap.
 
 ## Buzzer cues
-- Blocked start while STOP is connected: 300 Hz for 150 ms.
 - Arm: 1000 Hz for 80 ms.
-- Start: 1500 Hz for 120 ms.
+- Start after lifting A or B: 1500 Hz for 120 ms.
 - First and second wire hits: 500 Hz for 180 ms.
 - Third hit / game over: 300 Hz for 600 ms.
 - Timeout: 300 Hz for 600 ms; stopped-timer reset: 880 Hz for 80 ms.
@@ -33,7 +32,7 @@ The test sketch plays one 1500 Hz, 120 ms beep on startup.
 ## Hardware notes
 - Use a **2-pin passive piezo buzzer**. Connect `+` to NodeMCU `D8` (`GPIO15`) and `-` to `GND`; an active buzzer cannot reproduce the different pitches.
 - The TFT uses 3.3 V logic and a 220–330 Ω resistor on its LED backlight. Install the Adafruit GFX and Adafruit ST7735/ST7789 libraries.
-- For the jumper test, keep `D3` (`GPIO0`) high during reset and unplug the `RX`/`TX` test leads while uploading over USB.
+- For the jumper test, keep A (`D3`/`GPIO0`) high during reset and unplug the `RX` track lead while uploading over USB. B uses `D6`/`GPIO12`.
 - Switch off the 5 V supply and disconnect `VIN` before USB upload.
 
 ## Circuit diagrams

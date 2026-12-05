@@ -11,7 +11,7 @@ COMPONENTS REQUIRED - BUZZ WIRE GAME (1.8" TFT ZERO PCB BUILD)
 
 2. Buzz Wire Course & Wand
 - Thick bare copper wire (12-14 AWG) for the curved track
-- 2x Copper pads / plates for START and STOP zones
+- 2x Copper pads / plates for alternating A/B lap endpoints
 - 1x Wire-loop wand (copper wire loop + insulated handle + flexible wire to GND)
 
 3. Power Supply

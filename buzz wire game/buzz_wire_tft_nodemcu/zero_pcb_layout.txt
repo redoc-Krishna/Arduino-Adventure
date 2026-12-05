@@ -25,10 +25,13 @@ B. 1.8" ST7735 SPI TFT Display (8-Pin Female Header, 3.3V Logic)
 
 C. Passive Piezo Buzzer & 4-Pin Course Terminal
    - Buzzer (+) -> NodeMCU D8 (GPIO15) | (-) -> Common GND Bus
-   - START Pad  ---> NodeMCU D1 (GPIO5)  [Rest wand to arm; lift off to start!]
+   - A Pad      ---> NodeMCU D1 (GPIO5)  [First start endpoint]
    - Wire Track ---> NodeMCU D2 (GPIO4)
-   - STOP Pad   ---> NodeMCU D6 (GPIO12) [Moved from D5 so SPI SCK uses D5]
+   - B Pad      ---> NodeMCU D6 (GPIO12) [Alternate lap endpoint]
    - Wand Loop  ---> Common GND Bus
+
+   - Touch A and lift to start A->B. Re-touch the endpoint where a lap stopped
+     to reset to 03:00 and arm the reverse lap; lift to begin.
 
 2. SAFETY CHECKS
 ----------------
