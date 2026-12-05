@@ -44,6 +44,9 @@ uint8_t warning = 0, warningStep = 0;
 bool blipActive = false;
 uint8_t blipIndex = 0, blipFrame = 0, pendingBlips = 0;
 unsigned long blipFrameMs = 0;
+uint8_t winStep = 0;
+unsigned long winAt = 0;
+const uint16_t WIN_NOTES[4] = {523, 659, 784, 1047};
 uint32_t bestTimes[3] = {999999, 999999, 999999};
 char prevTime[9] = "        ";
 
@@ -74,6 +77,15 @@ void updateBuzzer(unsigned long now) {
   if (buzzerTimed && (int32_t)(now - buzzerOffMs) >= 0) stopBuzzer();
 }
 
+void updateWinTune(unsigned long now) {
+  if (!winStep || (int32_t)(now - winAt) < 0) return;
+  if (winStep == 4) winStep = 0;
+  else {
+    beep(WIN_NOTES[winStep++], 120);
+    winAt = now + 140;
+  }
+}
+
 void drawHeart(uint8_t idx) {
   int16_t hx = heartX(idx);
   tft.fillRect(hx - 1, HEART_Y - 5, 22, 18, ST77XX_BLACK);
@@ -88,6 +100,7 @@ void drawAllHearts(uint8_t count) {
   lives = count;
   blipActive = false;
   pendingBlips = 0;
+  winStep = 0;
   stopBuzzer();
   for (uint8_t i = 0; i < 3; i++) {
     if (i < lives) drawHeart(i);
@@ -152,7 +165,7 @@ void drawTimeMs(uint32_t remMs, bool force = false) {
   uint32_t totalSec = remMs / 1000UL;
   uint32_t cs = (remMs % 1000UL) / 10UL;
   char buf[9];
-  snprintf(buf, sizeof(buf), "%02lu:%02lu.%02lu", totalSec / 60UL, totalSec % 60UL, cs);
+  snprintf(buf, sizeof(buf), "%02u:%02u.%02u", (unsigned)(totalSec / 60), (unsigned)(totalSec % 60), (unsigned)cs);
   tft.setTextSize(2);
   tft.setTextColor(ST77XX_CYAN, ST77XX_BLACK);
   for (uint8_t i = 0; i < 8; i++) {
@@ -251,6 +264,7 @@ void setup() {
 void loop() {
   unsigned long now = millis();
   updateBuzzer(now);
+  updateWinTune(now);
   updateBlipHeart(now);
 
   if (state == IDLE || state == GAME_OVER || state == WIN) {
@@ -338,7 +352,7 @@ void loop() {
         blipHeart(lives, now);
         if (lives == 0) beep(300, 600);
         else beep(500, 180);
-        Serial.printf("BLIP! Hearts left: %u/3\n", lives);
+        Serial.printf("BLIP! Hearts left: %u/3\n", (unsigned)lives);
         if (lives == 0) {
           state = GAME_OVER;
           startAtA = !startAtA;
@@ -357,7 +371,7 @@ void loop() {
     if (!stopPending) { stopPending = true; stopPressMs = now; }
     else if (now - stopPressMs >= 30UL) {
       stopPending = false;
-      uint32_t finalMs = min((uint32_t)(now - startMs), TOTAL_MS);
+      uint32_t finalMs = now - startMs;
       startAtA = !startAtA;
       state = WIN;
       stopResetDone = true;
@@ -366,9 +380,9 @@ void loop() {
       drawStatusBanner(startAtA ? "A STOPPED - TOUCH A" : "B STOPPED - TOUCH B", ST77XX_GREEN, ST77XX_BLACK);
       drawLeaderboard();
       Serial.printf("FINISHED in %.2fs!\n", finalMs / 1000.0);
-      const uint16_t notes[] = {523, 659, 784, 1047};
-      for (uint16_t note : notes) { beep(note, 120); delay(140); }
-      stopBuzzer();
+      winStep = 1;
+      winAt = now + 140;
+      beep(WIN_NOTES[0], 120);
       Serial.printf("Lap stopped at %c. Lift and touch it again to reset.\n", startAtA ? 'A' : 'B');
     }
   } else stopPending = false;

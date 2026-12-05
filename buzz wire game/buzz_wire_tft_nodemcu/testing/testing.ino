@@ -38,6 +38,9 @@ bool warn2m = false, warn1m = false, warn30s = false;
 uint8_t warning = 0, warningStep = 0;
 unsigned long warningAt = 0, buzzerOffMs = 0;
 bool buzzerTimed = false;
+uint8_t winStep = 0;
+unsigned long winAt = 0;
+const uint16_t WIN_NOTES[4] = {523, 659, 784, 1047};
 bool blipActive = false;
 uint8_t blipIndex = 0, blipFrame = 0, pendingBlips = 0;
 unsigned long blipFrameMs = 0;
@@ -68,10 +71,20 @@ void updateBuzzer(unsigned long now) {
   if (buzzerTimed && (int32_t)(now - buzzerOffMs) >= 0) stopBuzzer();
 }
 
+void updateWinTune(unsigned long now) {
+  if (!winStep || (int32_t)(now - winAt) < 0) return;
+  if (winStep == 4) winStep = 0;
+  else {
+    beep(WIN_NOTES[winStep++], 120);
+    winAt = now + 140;
+  }
+}
+
 void drawAllHearts(uint8_t count) {
   lives = count;
   blipActive = false;
   pendingBlips = 0;
+  winStep = 0;
   stopBuzzer();
   for (uint8_t i = 0; i < 3; i++) {
     int16_t hx = heartX(i);
@@ -146,7 +159,7 @@ void drawTimeMs(uint32_t remMs, bool force) {
   uint32_t totalSec = remMs / 1000UL;
   uint32_t cs = (remMs % 1000UL) / 10UL;
   char buf[9];
-  snprintf(buf, sizeof(buf), "%02lu:%02lu.%02lu", totalSec / 60UL, totalSec % 60UL, cs);
+  snprintf(buf, sizeof(buf), "%02u:%02u.%02u", (unsigned)(totalSec / 60), (unsigned)(totalSec % 60), (unsigned)cs);
   tft.setTextSize(2);
   tft.setTextColor(ST77XX_CYAN, ST77XX_BLACK);
   for (uint8_t i = 0; i < 8; i++) {
@@ -214,6 +227,7 @@ void setup() {
 void loop() {
   unsigned long now = millis();
   updateBuzzer(now);
+  updateWinTune(now);
   updateBlipHeart(now);
 
   if (state == IDLE || state == GAME_OVER || state == WIN) {
@@ -322,9 +336,9 @@ void loop() {
       stopResetDone = true;
       drawTimeMs(remMs, true);
       drawBanner(startAtA ? "A STOPPED - TOUCH A" : "B STOPPED - TOUCH B", ST77XX_GREEN, ST77XX_BLACK);
-      const uint16_t notes[] = {523, 659, 784, 1047};
-      for (uint16_t note : notes) { beep(note, 120); delay(140); }
-      stopBuzzer();
+      winStep = 1;
+      winAt = now + 140;
+      beep(WIN_NOTES[0], 120);
     }
   } else stopPending = false;
 
