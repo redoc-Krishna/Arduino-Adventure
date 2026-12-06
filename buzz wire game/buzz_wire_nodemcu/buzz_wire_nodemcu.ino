@@ -243,13 +243,12 @@ void loop() {
     stopBeep();
   }
 
-  if (sp.low && elapsed >= 3000UL) {
+  if (sp.low) {
     waitRelease = true; hitBeeping = false;
     drawAllHearts(5); drawTimeMs(TOTAL_MS, true);
     drawBanner("READY - LIFT TO START", ST77XX_YELLOW, ST77XX_BLACK);
     tft.fillRect(0, 100, 160, 28, ST77XX_BLACK);
     state = ARMED;
-    startBeep(80, 1, 0, now);
     return;
   }
 
