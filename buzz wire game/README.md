@@ -17,7 +17,7 @@ A 3-minute countdown Buzz Wire skill game with **3 pixel-art hearts** (Infinity 
 
 ## Buzzer Cues (MH-FMD 3-Pin Active-LOW on `D4`)
 - **Arm:** `80 ms` | **Start:** `120 ms` | **Wire Hit:** `100 ms` min (continuous while held, 1 heart / `500 ms`) | **Game Over / Reset / Timeout:** `600 ms`
-- **Countdown Warnings:** `2:00` (`60 ms` × 2), `1:00` (`120 ms` × 2), `0:30` (`70 ms` × 3)
+- **Countdown Warnings:** `2:00` (`60 ms` × 2), `1:30` (`90 ms` × 2), `1:00` (`120 ms` × 2), `0:30` (`70 ms` × 3)
 - **Win:** `90 ms` × 4 celebratory pulses
 
 ## Hardware & Flashing Notes
