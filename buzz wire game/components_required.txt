@@ -1,20 +1,19 @@
-COMPONENTS REQUIRED - BUZZ WIRE GAME (MAX7219 BREADBOARD BUILD)
-==================================================================
-(For the 1.8" TFT Zero PCB build, see buzz_wire_tft_nodemcu/components_required.txt.)
+COMPONENTS REQUIRED - BUZZ WIRE GAME (1.8" TFT BUILD)
+=======================================================
 
 1. Electronics & Display
 - 1x NodeMCU ESP8266 Board (ESP-12E)
-- 1x Solderless Breadboard
-- 1x MAX7219 8-Digit 7-Segment LED Display Module
-- 1x 1N4007 (or 1N4148) Diode (VIN 5V -> MAX7219 VCC ~4.3V)
-- 1x MH-FMD 3-Pin Active Buzzer Module (Low-Level Trigger)
-- 3x Green LEDs (5mm, 3 Lives) + 3x 220 Ohm (or 330 Ohm) Resistors (1/4W)
+- 1x 1.8" ST7735 SPI TFT Display (3.3V logic)
+- 1x MH-FMD 3-Pin Active-LOW Buzzer Module
+- 1x Solderless Breadboard (+ ~8x F-M & 6x M-M Jumpers)
+  OR 1x Zero PCB (~7 cm x 9 cm) + 2x 15-Pin Female Headers + 1x 8-Pin Female Header
+- (Optional) 1x 220 Ohm or 330 Ohm Resistor (only if TFT lacks an onboard backlight resistor)
 
 2. Buzz Wire Course & Wand
 - Thick bare copper wire (12-14 AWG) for the curved track
-- 2x Copper pads / plates for START and STOP zones
+- 2x Copper pads / plates for alternating A/B lap endpoints
 - 1x Wire-loop wand (copper wire loop + insulated handle + flexible wire to GND)
 
-3. Power & Wiring
-- 5x Female-to-Male (F-M) + 12x Male-to-Male (M-M) Jumper Wires
-- 1x Regulated 5V DC Power Adapter (1A-2A) + 1x 2-Pin SPST ON/OFF Switch
+3. Standalone Power Supply (skip when testing over USB)
+- 1x Regulated 5V DC Power Adapter (1A-2A)
+- 1x 2-Pin SPST ON/OFF Switch

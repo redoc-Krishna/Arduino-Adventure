@@ -1,0 +1,36 @@
+================================================================================
+BUZZ WIRE GAME - ZERO PCB LAYOUT GUIDE (1.8" ST7735 TFT + BLIP HEARTS)
+================================================================================
+Board:   Single-sided Zero PCB / Perfboard (2.54 mm pitch, ~7 cm x 9 cm)
+MCU:     NodeMCU ESP8266 (socketed via 2x 15-pin female headers)
+Display: 1.8" ST7735 SPI TFT Display (128x160, 8-pin female header)
+
+1. POINT-TO-POINT SOLDERING MAP
+-------------------------------
+A. Power & Common GND Bus (tinned copper wire along bottom edge)
+   - 5V Adapter (-)  ---> Common GND Bus
+   - NodeMCU GND     ---> Common GND Bus
+   - 5V Adapter (+)  ---> SPST ON/OFF Switch ---> NodeMCU VIN (5V)
+
+B. 1.8" ST7735 SPI TFT Display (8-Pin Female Header, 3.3V Logic)
+   - VCC        ---> NodeMCU 3V3
+   - LED (BL)   ---> NodeMCU 3V3 (add 220/330 Ohm only if no onboard resistor)
+   - GND        ---> Common GND Bus
+   - CS         ---> NodeMCU D4 (GPIO2)  [GPIO-toggled CS]
+   - RST        ---> NodeMCU RST         [Shared reset, TFT_RST = -1]
+   - DC (A0)    ---> NodeMCU D0 (GPIO16)
+   - SDA (MOSI) ---> NodeMCU D7 (GPIO13) [Hardware SPI MOSI]
+   - SCK (CLK)  ---> NodeMCU D5 (GPIO14) [Hardware SPI SCK]
+
+C. MH-FMD 3-Pin Active-LOW Buzzer & Direct Course Pads
+   - Buzzer: VCC -> NodeMCU 3V3 | GND -> Common GND Bus | I/O -> NodeMCU D3 (GPIO0)
+   - A Pad      ---> NodeMCU D1 (GPIO5)
+   - Wire Track ---> NodeMCU D2 (GPIO4)
+   - B Pad      ---> NodeMCU RX (GPIO3)  [Avoids D6 SPI MISO conflict]
+   - Wand Loop  ---> Common GND Bus
+
+2. SAFETY CHECKS
+----------------
+- Verify continuity (no short VIN/GND or 3V3/GND) before inserting NodeMCU.
+- USB Upload: turn 5V switch OFF and unplug NodeMCU from headers (or disconnect VIN & RX).
+================================================================================

@@ -1,22 +1,29 @@
-# Timed Buzz Wire Game (NodeMCU ESP8266)
+# Timed Buzz Wire Game (NodeMCU ESP8266 + 1.8" TFT)
 
-An ESP8266 port of the timed Buzz Wire skill game ([reference video](https://www.youtube.com/watch?v=MsHMBPJExv0)) with **Lift-to-Start** timing (timer stays at `00.00s` while resting on `START` and begins the instant you lift the wand), **passive buzzer feedback**, and **EEPROM Top-3 High Scores**. Available in **two builds**:
+A 3-minute countdown Buzz Wire skill game with **3 pixel-art hearts** (Infinity War Blip dust dispersion on hit), **alternating A/B lap endpoints**, **MH-FMD 3-pin active-LOW buzzer cues**, and an **EEPROM Top-3 leaderboard**.
 
-1. **Breadboard (`MAX7219` + 3 Green Life LEDs):** [`buzz_wire_nodemcu/buzz_wire_nodemcu.ino`](buzz_wire_nodemcu/buzz_wire_nodemcu.ino) · [`connections.txt`](connections.txt) · [`components_required.txt`](components_required.txt) · [`buzz_wire_circuit.png`](buzz_wire_circuit.png)
-2. **1.8" ST7735 TFT + Blip Hearts (Zero PCB & Breadboard):** [`buzz_wire_tft_nodemcu/buzz_wire_tft_nodemcu.ino`](buzz_wire_tft_nodemcu/buzz_wire_tft_nodemcu.ino) · [`components_required.txt`](buzz_wire_tft_nodemcu/components_required.txt) · [`zero_pcb_layout.txt`](buzz_wire_tft_nodemcu/zero_pcb_layout.txt) · [`breadboard_layout.txt`](buzz_wire_tft_nodemcu/breadboard_layout.txt) · [`buzz_wire_zero_pcb_circuit.png`](buzz_wire_tft_nodemcu/buzz_wire_zero_pcb_circuit.png) · [`buzz_wire_tft_breadboard_circuit.png`](buzz_wire_tft_nodemcu/buzz_wire_tft_breadboard_circuit.png)
+## Project Files
+- Sketch: [`buzz_wire_tft_nodemcu.ino`](buzz_wire_tft_nodemcu.ino)
+- Parts List: [`components_required.txt`](components_required.txt)
+- Breadboard Wiring & Diagram: [`breadboard_layout.txt`](breadboard_layout.txt) · [`buzz_wire_tft_breadboard_circuit.png`](buzz_wire_tft_breadboard_circuit.png)
+- Zero PCB Wiring & Diagram: [`zero_pcb_layout.txt`](zero_pcb_layout.txt) · [`buzz_wire_zero_pcb_circuit.png`](buzz_wire_zero_pcb_circuit.png)
 
-## How It Works
-1. Rest the grounded wand ring on the **START** pad (`D1`) to arm (`00.00s`, all `3` lives full).
-2. **Lift the wand off START** to begin the timer immediately.
-3. Avoid touching the copper track (`D2`)—you get `3` lives:
-   - **MAX7219 Breadboard Build:** `3` **Green LEDs** start **ON** (`D3, D4, RX`); each touch turns **1 Green LED OFF**.
-   - **1.8" TFT Zero PCB Build:** `3` pixel-art **Hearts** appear on screen (no external LEDs needed!); each touch makes 1 heart vanish in an **Avengers: Infinity War Blip dust animation**.
-4. Reach **STOP** (`D5` on MAX7219 / `D6` on TFT) before `0` lives to lock your `SS.cc` time and save Top-3 records to `EEPROM`.
+## How to Play
+1. Touch endpoint **A** (`D1`) with the grounded wand, then **lift** to start the `03:00.00` countdown.
+2. Guide the wand along the copper track (`D2`). Each touch blips 1 heart; the 3rd touch ends the run.
+3. Reach endpoint **B** (`RX`) to freeze your lap time and save Top-3 records to `EEPROM`.
+4. Touch **B** again (after lifting) to reset to `03:00.00` and arm the reverse lap (`B → A`). Endpoints alternate (`A ↔ B`) each lap.
 
-## Diagrams
-![Buzz Wire MAX7219 Circuit](buzz_wire_circuit.png)
-![Buzz Wire 1.8 TFT Zero PCB Circuit](buzz_wire_tft_nodemcu/buzz_wire_zero_pcb_circuit.png)
+## Buzzer Cues (MH-FMD 3-Pin Active-LOW on `D3`)
+- **Arm:** `80 ms` | **Start:** `120 ms` | **Wire Hit:** `180 ms` | **Game Over / Timeout:** `600 ms`
+- **Countdown Warnings:** `2:00` (`60 ms` × 2), `1:00` (`120 ms` × 2), `0:30` (`70 ms` × 3)
+- **Win:** `90 ms` × 4 celebratory pulses
 
-## Hardware & Flashing Safety
-- **MAX7219 Build:** Put a **1N4007** diode between `VIN` (`5V`) and MAX7219 `VCC` (`~4.3V`); switch 5V **OFF** and unplug `RX (LED 3)` + `VIN` before USB upload.
-- **1.8" TFT Zero PCB Build:** Runs natively on **`3.3V`** (`LED` backlight through `220 Ω` to `3V3`), uses `D4` for hardware `TFT_CS`, leaves **`RX (GPIO3)` free**, and requires **Adafruit GFX Library** + **Adafruit ST7735 and ST7789 Library**. Flip 5V **OFF** / remove `VIN` before USB upload.
+## Hardware & Flashing Notes
+- **`B` Pad on `RX (GPIO3)`:** Moved off `D6 (GPIO12)` because `SPI.begin()` claims `D6` as Hardware SPI `MISO`. Keep `B` pad clear of `GND` (or unplug `RX`) during USB upload.
+- **MH-FMD Buzzer on `D3 (GPIO0)`:** Moved off `D8 (GPIO15)` so the active-LOW PNP input keeps `D3` safely `HIGH` during boot/USB upload.
+- **TFT (`3.3V` logic):** `CS → D4`, `AO/A0 (DC) → D0`, `RST → RST`, `SDA → D7`, `SCK → D5`, `VCC → 3V3`, `LED → 3V3` (add `220/330 Ω` only if your TFT lacks an onboard backlight resistor). Install **Adafruit GFX Library** + **Adafruit ST7735 and ST7789 Library**.
+
+## Circuit Diagrams
+![TFT Breadboard Circuit](buzz_wire_tft_breadboard_circuit.png)
+![TFT Zero PCB Circuit](buzz_wire_zero_pcb_circuit.png)
