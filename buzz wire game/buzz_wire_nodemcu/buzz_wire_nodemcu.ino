@@ -22,16 +22,16 @@ State state = IDLE;
 struct Pad { uint8_t pin; bool low, pend; unsigned long t; };
 Pad padA = {A_PIN, false, false, 0}, padB = {B_PIN, false, false, 0}, padTrk = {TRACK_PIN, false, false, 0};
 
-struct Warn { uint32_t ms; const char *txt; uint16_t bg, fg, on, gap; uint8_t cnt; };
+struct Warn { uint32_t ms; const char *txt; uint16_t bg, fg; };
 const Warn WARNS[4] = {
-  {120000UL, "WARNING: 2 MIN LEFT!", ST77XX_YELLOW, ST77XX_BLACK,  60, 60, 2},
-  { 90000UL, "WARNING: 1:30 LEFT!",  ST77XX_YELLOW, ST77XX_BLACK,  90, 70, 2},
-  { 60000UL, "WARNING: 1 MIN LEFT!", ST77XX_ORANGE, ST77XX_BLACK, 120, 80, 2},
-  { 30000UL, "WARNING: 30s LEFT!",   ST77XX_RED,    ST77XX_WHITE,  70, 50, 3}
+  {120000UL, "WARNING: 2 MIN LEFT!", ST77XX_YELLOW, ST77XX_BLACK},
+  { 90000UL, "WARNING: 1:30 LEFT!",  ST77XX_YELLOW, ST77XX_BLACK},
+  { 60000UL, "WARNING: 1 MIN LEFT!", ST77XX_ORANGE, ST77XX_BLACK},
+  { 30000UL, "WARNING: 30s LEFT!",   ST77XX_RED,    ST77XX_WHITE}
 };
 
 const uint32_t TOTAL_MS = 180000UL;
-uint8_t lives = 3, warnMask = 0, beepLeft = 0, blipIdx = 0, blipFrame = 0, pendingBlips = 0;
+uint8_t lives = 5, warnMask = 0, beepLeft = 0, blipIdx = 0, blipFrame = 0, pendingBlips = 0;
 bool startAtA = true, waitRelease = false, blipActive = false, beepOn = false, hitBeeping = false;
 unsigned long startMs = 0, lastDispMs = 0, beepAt = 0, blipMs = 0, lastHitMs = 0;
 uint16_t beepOnMs = 0, beepGapMs = 0;
@@ -39,7 +39,7 @@ uint32_t bestTimes[3] = {999999, 999999, 999999};
 char prevTime[9] = "        ";
 
 const uint16_t HEART_BMP[12] = {0x1C1C,0x3E3E,0x7F7F,0x7FFF,0x7FFF,0x3FFE,0x1FFC,0x0FF8,0x07F0,0x03E0,0x01C0,0x0080};
-int16_t heartX(uint8_t i) { return 62 + i * 22; }
+int16_t heartX(uint8_t i) { return 48 + i * 22; }
 
 bool pollPad(Pad &p, unsigned long now) {
   bool raw = (digitalRead(p.pin) == LOW);
@@ -92,7 +92,7 @@ void drawHeart(uint8_t idx, uint8_t f) {
 
 void drawAllHearts(uint8_t count) {
   lives = count; blipActive = false; pendingBlips = 0;
-  for (uint8_t i = 0; i < 3; i++) drawHeart(i, i < lives ? 0 : 10);
+  for (uint8_t i = 0; i < 5; i++) drawHeart(i, i < lives ? 0 : 10);
 }
 
 void updateBlipHeart(unsigned long now) {
@@ -103,7 +103,7 @@ void updateBlipHeart(unsigned long now) {
     drawHeart(blipIdx, 10);
     blipActive = false;
   }
-  for (uint8_t i = 3; i > 0; i--) {
+  for (uint8_t i = 5; i > 0; i--) {
     uint8_t idx = i - 1, mask = 1U << idx;
     if (pendingBlips & mask) {
       pendingBlips &= ~mask; blipIdx = idx; blipFrame = 1; blipMs = now; blipActive = true;
@@ -171,7 +171,7 @@ void setup() {
   tft.setTextColor(ST77XX_WHITE, ST77XX_BLACK); tft.setCursor(8, 66); tft.print("LIVES:");
 
   drawTimeMs(TOTAL_MS, true);
-  drawAllHearts(3);
+  drawAllHearts(5);
   drawLeaderboard();
   Serial.println("\n--- BUZZ WIRE GAME READY ---");
 }
@@ -190,7 +190,7 @@ void loop() {
     else if (!waitRelease) {
       startAtA = padA.low;
       waitRelease = true;
-      drawAllHearts(3); drawTimeMs(TOTAL_MS, true);
+      drawAllHearts(5); drawTimeMs(TOTAL_MS, true);
       drawBanner("READY - LIFT TO START", ST77XX_YELLOW, ST77XX_BLACK);
       tft.fillRect(0, 100, 160, 28, ST77XX_BLACK);
       state = ARMED;
@@ -214,7 +214,7 @@ void loop() {
   unsigned long elapsed = now - startMs;
   if (elapsed >= TOTAL_MS) {
     drawTimeMs(0, true);
-    endRun(GAME_OVER, "TIME UP! TOUCH TO RESET", ST77XX_RED, ST77XX_WHITE);
+    endRun(GAME_OVER, "TIME'S UP! TOUCH TO RESET", ST77XX_RED, ST77XX_WHITE);
     startBeep(600, 1, 0, now);
     return;
   }
@@ -225,7 +225,6 @@ void loop() {
     if (!(warnMask & (1U << i)) && remMs <= WARNS[i].ms) {
       warnMask |= (1U << i);
       drawBanner(WARNS[i].txt, WARNS[i].bg, WARNS[i].fg);
-      if (!beepLeft) startBeep(WARNS[i].on, WARNS[i].cnt, WARNS[i].gap, now);
     }
   }
 
@@ -245,8 +244,12 @@ void loop() {
   }
 
   if (sp.low && elapsed >= 3000UL) {
-    endRun(GAME_OVER, "RESET - LIFT RING", ST77XX_RED, ST77XX_WHITE);
-    startBeep(600, 1, 0, now);
+    waitRelease = true; hitBeeping = false;
+    drawAllHearts(5); drawTimeMs(TOTAL_MS, true);
+    drawBanner("READY - LIFT TO START", ST77XX_YELLOW, ST77XX_BLACK);
+    tft.fillRect(0, 100, 160, 28, ST77XX_BLACK);
+    state = ARMED;
+    startBeep(80, 1, 0, now);
     return;
   }
 

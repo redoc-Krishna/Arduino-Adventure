@@ -1,6 +1,6 @@
 # Timed Buzz Wire Game (NodeMCU ESP8266 + 1.8" TFT)
 
-A 3-minute countdown Buzz Wire skill game with **3 pixel-art hearts** (Infinity War Blip dust dispersion on hit), **alternating A/B lap endpoints**, **MH-FMD 3-pin active-LOW buzzer cues**, and a **RAM-only Top-3 leaderboard** (tracks fastest times and clears automatically on power-off).
+A 3-minute countdown Buzz Wire skill game with **5 pixel-art hearts** (Infinity War Blip dust dispersion on hit), **alternating A/B lap endpoints**, **MH-FMD 3-pin active-LOW buzzer cues**, and a **RAM-only Top-3 leaderboard** (tracks fastest times and clears automatically on power-off).
 
 ## Project Files
 - Sketch: [`buzz_wire_nodemcu.ino`](buzz_wire_nodemcu/buzz_wire_nodemcu.ino)
@@ -10,14 +10,14 @@ A 3-minute countdown Buzz Wire skill game with **3 pixel-art hearts** (Infinity 
 
 ## How to Play
 1. Touch either endpoint **A** (`D1`) or **B** (`D6`) with the grounded wand, then **lift** to start the `03:00.00` countdown toward the opposite endpoint.
-2. Guide the wand along the copper track (`D2`). Brief touches blip 1 heart (`100 ms` beep); continuous contact drains 1 heart every `500 ms` with continuous beeping. The 3rd hit ends the run.
-3. Touching the starting pad again after the first `3 s` resets the run (stays stopped until lifted).
+2. Guide the wand along the copper track (`D2`). Brief touches blip 1 heart (`100 ms` beep); continuous contact drains 1 heart every `500 ms` with continuous beeping. The 5th hit ends the run.
+3. Touching the starting pad again after the first `3 s` resets the run and arms it until the ring is lifted.
 4. Reach the opposite endpoint to freeze your lap time and update the vertical Top-3 `BEST:` list (RAM-only, clears on power-off).
 5. When stopped, failed, or won, touch **either A or B** (after lifting) to reset to `03:00.00` and arm the next lap.
 
 ## Buzzer Cues (MH-FMD 3-Pin Active-LOW on `D4`)
-- **Arm:** `80 ms` | **Start:** `120 ms` | **Wire Hit:** `100 ms` min (continuous while held, 1 heart / `500 ms`) | **Game Over / Reset / Timeout:** `600 ms`
-- **Countdown Warnings:** `2:00` (`60 ms` × 2), `1:30` (`90 ms` × 2), `1:00` (`120 ms` × 2), `0:30` (`70 ms` × 3)
+- **Arm:** `80 ms` | **Start:** `120 ms` | **Wire Hit:** `100 ms` min (continuous while held, 1 heart / `500 ms`) | **Game Over / Timeout:** `600 ms`
+- **Countdown Warnings (visual only):** `2:00`, `1:30`, `1:00`, `0:30`
 - **Win:** `90 ms` × 4 celebratory pulses
 
 ## Hardware & Flashing Notes
