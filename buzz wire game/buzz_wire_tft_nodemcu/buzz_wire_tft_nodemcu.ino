@@ -66,23 +66,24 @@ void updateBuzzer(unsigned long now) {
 
 void drawAllHearts(uint8_t count) {
   lives = count; blipActive = false; pendingBlips = 0;
-  tft.startWrite();
   for (uint8_t i = 0; i < 3; i++) {
     int16_t hx = heartX(i);
     tft.fillRect(hx - 1, 56, 22, 20, ST77XX_BLACK);
-    if (i < lives)
+    if (i < lives) {
+      tft.startWrite();
       for (uint8_t r = 0; r < 12; r++)
         for (uint8_t c = 0; c < 15; c++)
           if ((HEART_BMP[r] >> (14 - c)) & 1) tft.writePixel(hx + c, 63 + r, ST77XX_RED);
+      tft.endWrite();
+    }
   }
-  tft.endWrite();
 }
 
 void drawBlipFrame(uint8_t idx, uint8_t f) {
   int16_t hx = heartX(idx);
   const uint16_t dust[2] = {0xFD20, 0x8410};
-  tft.startWrite();
   tft.fillRect(hx - 2, 54, 24, 22, ST77XX_BLACK);
+  tft.startWrite();
   for (uint8_t r = 0; r < 12; r++) {
     for (uint8_t c = 0; c < 15; c++) {
       if (!((HEART_BMP[r] >> (14 - c)) & 1)) continue;
@@ -187,8 +188,9 @@ void loop() {
 
   if (state == IDLE || state == GAME_OVER || state == WIN) {
     if (state == GAME_OVER && (blipActive || pendingBlips)) return;
-    if (!sp.low) waitRelease = false;
+    if (!padA.low && !padB.low) waitRelease = false;
     else if (!waitRelease) {
+      startAtA = padA.low;
       waitRelease = true;
       drawAllHearts(3); drawTimeMs(TOTAL_MS, true);
       drawBanner(startAtA ? "A READY - LIFT TO GO" : "B READY - LIFT TO GO", ST77XX_YELLOW, ST77XX_BLACK);
@@ -239,6 +241,12 @@ void loop() {
       endRun(GAME_OVER, startAtA ? "GAME OVER - RESET AT B" : "GAME OVER - RESET AT A", ST77XX_RED, ST77XX_WHITE);
       return;
     }
+  }
+
+  if (sp.low) {
+    endRun(GAME_OVER, startAtA ? "RESET AT A - LIFT RING" : "RESET AT B - LIFT RING", ST77XX_RED, ST77XX_WHITE);
+    startBeep(600, 1, 0, now);
+    return;
   }
 
   if (tp.low) {
