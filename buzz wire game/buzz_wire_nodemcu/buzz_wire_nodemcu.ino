@@ -128,7 +128,7 @@ void drawBanner(const char *msg, uint16_t bg, uint16_t fg) {
 }
 
 void drawLeaderboard() {
-  tft.fillRect(0, 100, 160, 28, ST77XX_BLACK);
+  tft.fillRect(0, 100, 160, 32, ST77XX_BLACK);
   tft.setTextSize(1); tft.setTextColor(ST77XX_YELLOW, ST77XX_BLACK);
   tft.setCursor(8, 100); tft.print("BEST:");
   for (uint8_t i = 0; i < 4; i++) {
@@ -192,7 +192,6 @@ void loop() {
       waitRelease = true;
       drawAllHearts(5); drawTimeMs(TOTAL_MS, true);
       drawBanner("READY - LIFT TO START", ST77XX_YELLOW, ST77XX_BLACK);
-      tft.fillRect(0, 100, 160, 28, ST77XX_BLACK);
       state = ARMED;
       startBeep(80, 1, 0, now);
     }
