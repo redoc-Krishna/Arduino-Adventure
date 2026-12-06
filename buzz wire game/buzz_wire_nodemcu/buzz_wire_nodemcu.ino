@@ -131,7 +131,7 @@ void drawLeaderboard() {
   tft.fillRect(0, 100, 160, 32, ST77XX_BLACK);
   tft.setTextSize(1); tft.setTextColor(ST77XX_YELLOW, ST77XX_BLACK);
   tft.setCursor(8, 100); tft.print("BEST:");
-  for (uint8_t i = 0; i < 4; i++) {
+  for (uint8_t i = 0; i < 3; i++) {
     tft.setCursor(46, 100 + i * 9);
     tft.printf("#%u ", (unsigned)(i + 1));
     if (bestTimes[i] >= 999999) tft.print("--");
@@ -140,7 +140,7 @@ void drawLeaderboard() {
 }
 
 void saveScore(uint32_t ms) {
-  for (uint8_t i = 0; i < 4; i++) {
+  for (uint8_t i = 0; i < 3; i++) {
     if (ms < bestTimes[i]) {
       for (int j = 2; j > i; j--) bestTimes[j] = bestTimes[j - 1];
       bestTimes[i] = ms;
