@@ -22,7 +22,7 @@ A 3-minute countdown Buzz Wire skill game with **3 pixel-art hearts** (Infinity 
 ## Hardware & Flashing Notes
 - **`B` Pad on `RX (GPIO3)`:** Moved off `D6 (GPIO12)` because `SPI.begin()` claims `D6` as Hardware SPI `MISO`. Keep `B` pad clear of `GND` (or unplug `RX`) during USB upload.
 - **MH-FMD Buzzer on `D3 (GPIO0)`:** Moved off `D8 (GPIO15)` so the active-LOW PNP input keeps `D3` safely `HIGH` during boot/USB upload.
-- **TFT (`3.3V` logic):** `CS → D4`, `DC → D0`, `RST → RST`, `SDA → D7`, `SCK → D5`, `VCC → 3V3`, `LED → 3V3` (add `220/330 Ω` only if your TFT lacks an onboard backlight resistor). Install **Adafruit GFX Library** + **Adafruit ST7735 and ST7789 Library**.
+- **TFT (`3.3V` logic):** `CS → D4`, `AO/A0 (DC) → D0`, `RST → RST`, `SDA → D7`, `SCK → D5`, `VCC → 3V3`, `LED → 3V3` (add `220/330 Ω` only if your TFT lacks an onboard backlight resistor). Install **Adafruit GFX Library** + **Adafruit ST7735 and ST7789 Library**.
 
 ## Circuit Diagrams
 ![TFT Breadboard Circuit](buzz_wire_tft_breadboard_circuit.png)

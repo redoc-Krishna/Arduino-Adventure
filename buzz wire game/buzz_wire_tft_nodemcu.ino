@@ -5,7 +5,7 @@
  *   A Pad -> D1 (GPIO5) | Wire Track -> D2 (GPIO4) | B Pad -> RX (GPIO3, SERIAL_TX_ONLY)
  * 1.8" ST7735 SPI TFT (3.3V Logic, Hardware SPI):
  *   VCC -> 3V3 | LED -> 3V3 (220/330R if no onboard R) | GND -> GND
- *   CS  -> D4 (GPIO2) | RST -> NodeMCU RST (-1) | DC -> D0 (GPIO16) | SDA -> D7 | SCK -> D5
+ *   CS  -> D4 (GPIO2) | RST -> NodeMCU RST (-1) | AO/A0 (DC) -> D0 (GPIO16) | SDA -> D7 | SCK -> D5
  * Output:
  *   MH-FMD 3-Pin Active-LOW Buzzer -> VCC: 3V3, GND: GND, I/O: D3 (GPIO0) [HIGH=OFF, LOW=ON]
  * Libraries: Adafruit GFX Library + Adafruit ST7735 and ST7789 Library
