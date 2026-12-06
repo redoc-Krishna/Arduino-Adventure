@@ -32,7 +32,7 @@ const Warn WARNS[3] = {
 const uint32_t TOTAL_MS = 180000UL;
 uint8_t lives = 3, warnMask = 0, beepLeft = 0, blipIdx = 0, blipFrame = 0, pendingBlips = 0;
 bool startAtA = true, waitRelease = false, blipActive = false, beepOn = false;
-unsigned long startMs = 0, lastDispMs = 0, beepAt = 0, blipMs = 0;
+unsigned long startMs = 0, lastDispMs = 0, beepAt = 0, blipMs = 0, lastHitMs = 0;
 uint16_t beepOnMs = 0, beepGapMs = 0;
 uint32_t bestTimes[3] = {999999, 999999, 999999};
 char prevTime[9] = "        ";
@@ -229,11 +229,12 @@ void loop() {
     }
   }
 
-  if (pollPad(padTrk, now) && padTrk.low && lives > 0) {
+  if ((pollPad(padTrk, now) || now - lastHitMs >= 500UL) && padTrk.low && lives > 0) {
+    lastHitMs = now;
     lives--;
     if (blipActive) pendingBlips |= 1U << lives;
     else { blipIdx = lives; blipFrame = 1; blipMs = now; blipActive = true; drawBlipFrame(blipIdx, blipFrame); }
-    startBeep(lives ? 180 : 600, 1, 0, now);
+    startBeep(lives ? 500 : 600, 1, 0, now);
     if (lives == 0) {
       endRun(GAME_OVER, startAtA ? "GAME OVER - RESET AT B" : "GAME OVER - RESET AT A", ST77XX_RED, ST77XX_WHITE);
       return;
