@@ -238,6 +238,7 @@ void loop() {
       endRun(GAME_OVER, "GAME OVER - TOUCH RESET", ST77XX_RED, ST77XX_WHITE);
       return;
     }
+    drawBanner("HEART LOST! CAREFUL!", ST77XX_RED, ST77XX_WHITE);
   } else if (hitBeeping && !padTrk.low && now - lastHitMs >= 100UL) {
     stopBeep();
   }
