@@ -1,6 +1,6 @@
 # Timed Buzz Wire Game (NodeMCU ESP8266 + 1.8" TFT)
 
-A 3-minute countdown Buzz Wire skill game with **3 pixel-art hearts** (Infinity War Blip dust dispersion on hit), **alternating A/B lap endpoints**, **MH-FMD 3-pin active-LOW buzzer cues**, and an **EEPROM Top-3 leaderboard**.
+A 3-minute countdown Buzz Wire skill game with **3 pixel-art hearts** (Infinity War Blip dust dispersion on hit), **alternating A/B lap endpoints**, **MH-FMD 3-pin active-LOW buzzer cues**, and a **RAM-only Top-3 leaderboard** (tracks fastest times and clears automatically on power-off).
 
 ## Project Files
 - Sketch: [`buzz_wire_tft_nodemcu.ino`](buzz_wire_tft_nodemcu/buzz_wire_tft_nodemcu.ino)
@@ -11,7 +11,7 @@ A 3-minute countdown Buzz Wire skill game with **3 pixel-art hearts** (Infinity 
 ## How to Play
 1. Touch endpoint **A** (`D1`) with the grounded wand, then **lift** to start the `03:00.00` countdown.
 2. Guide the wand along the copper track (`D2`). Each touch blips 1 heart; the 3rd touch ends the run.
-3. Reach endpoint **B** (`D6`) to freeze your lap time and save Top-3 records to `EEPROM`.
+3. Reach endpoint **B** (`D6`) to freeze your lap time and update the volatile Top-3 `BEST:` list (powering off clears it).
 4. Touch **B** again (after lifting) to reset to `03:00.00` and arm the reverse lap (`B → A`). Endpoints alternate (`A ↔ B`) each lap.
 
 ## Buzzer Cues (MH-FMD 3-Pin Active-LOW on `D4`)
@@ -22,7 +22,7 @@ A 3-minute countdown Buzz Wire skill game with **3 pixel-art hearts** (Infinity 
 ## Hardware & Flashing Notes
 - **`B` Pad on `D6 (GPIO12)`:** Reclaimed safely after `tft.initR()` so `RX`/`TX` remain free for USB serial and pads never interfere with flashing or USB power.
 - **Buzzer on `D4 (GPIO2)` & `TFT CS` on `D3 (GPIO0)`:** Keeps the buzzer silent during USB uploads and flashes the onboard NodeMCU LED in sync with each beep.
-- **TFT (`3.3V` logic):** `CS → D3`, `AO/A0 (DC) → D0`, `RST → RST`, `SDA → D7`, `SCK → D5`, `VCC → 3V3`, `LED → 3V3` (add `220/330 Ω` only if your TFT lacks an onboard backlight resistor). Install **Adafruit GFX Library** + **Adafruit ST7735 and ST7789 Library**.
+- **TFT (`3.3V` logic):** `CS → D3`, `AO/A0 (DC) → D0`, `RST → RST`, `SDA → D7`, `SCK → D5`, `VCC → 3V3`, `LED → 220/330 Ω → 3V3` (skip external resistor only if your TFT module already has an onboard backlight resistor). Install **Adafruit GFX Library** + **Adafruit ST7735 and ST7789 Library**.
 
 ## Circuit Diagrams
 ![TFT Breadboard Circuit](buzz_wire_tft_breadboard_circuit.png)
