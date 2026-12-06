@@ -3,17 +3,17 @@ COMPONENTS REQUIRED - BUZZ WIRE GAME (1.8" TFT ZERO PCB BUILD)
 
 1. Electronics & Display
 - 1x NodeMCU ESP8266 Board (ESP-12E)
+- 1x 1.8-inch ST7735 SPI TFT Display
 - 1x Solderless Breadboard (+ 8x F-M & 6x M-M Jumpers)
-  OR 1x Zero PCB / Perfboard (~7 cm x 9 cm, 2.54 mm pitch) + 2x 15-Pin Female Headers + 1x 8-Pin Female Header + 1x 4-Pin Screw Terminal
-- 1x 220 Ohm (or 330 Ohm) Resistor (1/4W, for TFT LED backlight)
+  OR 1x Zero PCB / Perfboard (~7 cm x 9 cm, 2.54 mm pitch) + 2x 15-Pin Female Headers + 1x 8-Pin Female Header + 1x 3-Pin Screw Terminal (course, optional)
+- 1x 220 Ohm (or 330 Ohm) Resistor (only if TFT has no onboard backlight resistor)
 - 1x 3-Pin Buzzer Module (signal, VCC, GND; supply per module rating)
-- 1x 4-Pin Screw Terminal (Course & Wand)
 
 2. Buzz Wire Course & Wand
 - Thick bare copper wire (12-14 AWG) for the curved track
 - 2x Copper pads / plates for alternating A/B lap endpoints
 - 1x Wire-loop wand (copper wire loop + insulated handle + flexible wire to GND)
 
-3. Power Supply
+3. Standalone Power Supply (skip when testing over USB)
 - 1x Regulated 5V DC Power Adapter (1A-2A)
 - 1x 2-Pin SPST ON/OFF Switch

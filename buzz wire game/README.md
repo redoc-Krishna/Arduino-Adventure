@@ -1,6 +1,6 @@
 # Timed Buzz Wire Game (NodeMCU ESP8266 + 1.8" TFT)
 
-The TFT build runs a three-minute countdown, shows three pixel-art hearts, and keeps a Top-3 leaderboard. Each wire touch blips one heart; the third touch ends the game. A passive piezo buzzer plays distinct pitches for each event.
+The TFT build runs a three-minute countdown, shows three pixel-art hearts, and keeps a Top-3 leaderboard. Each wire touch blips one heart; the third touch ends the game. A three-pin buzzer module plays event tones.
 
 ## Project files
 - Game sketch: [`buzz_wire_tft_nodemcu.ino`](buzz_wire_tft_nodemcu/buzz_wire_tft_nodemcu.ino)
@@ -9,6 +9,7 @@ The TFT build runs a three-minute countdown, shows three pixel-art hearts, and k
 - Zero PCB wiring: [`zero_pcb_layout.txt`](buzz_wire_tft_nodemcu/zero_pcb_layout.txt)
 - Jumper test sketch: [`testing/testing.ino`](buzz_wire_tft_nodemcu/testing/testing.ino)
 - Jumper test wiring: [`testing_breadboard_circuit.png`](buzz_wire_tft_nodemcu/testing/testing_breadboard_circuit.png)
+- Simplified Zero PCB wiring map: [`buzz_wire_zero_pcb_circuit.png`](buzz_wire_tft_nodemcu/buzz_wire_zero_pcb_circuit.png)
 
 ## How to play
 1. Touch endpoint **A** (`D1`) with the grounded wand, then lift to start the three-minute timer.
@@ -31,7 +32,8 @@ The test sketch plays one 1500 Hz, 120 ms beep on startup.
 
 ## Hardware notes
 - Use the **3-pin buzzer module**. Connect its signal/input to NodeMCU `D8` (`GPIO15`) in the game build or `D0` (`GPIO16`) in the jumper test; connect `VCC` to the module-rated supply and `GND` to common ground.
-- The TFT uses 3.3 V logic and a 220–330 Ω resistor on its LED backlight. Install the Adafruit GFX and Adafruit ST7735/ST7789 libraries.
+- The TFT uses 3.3 V logic. Add a 220–330 Ω LED backlight resistor only if the display board lacks one; connect RST to 3V3 because the sketch performs a software reset. Install the Adafruit GFX and Adafruit ST7735/ST7789 libraries.
+- If using a screw terminal for the course, use a 3-pin terminal for A, track, and B. Connect the wand loop directly to common GND.
 - In both builds, A is `D1` (`GPIO5`) and B is `D6` (`GPIO12`). The jumper test buzzer uses `D0` (`GPIO16`); unplug the `RX` track lead while uploading over USB.
 - Switch off the 5 V supply and disconnect `VIN` before USB upload.
 

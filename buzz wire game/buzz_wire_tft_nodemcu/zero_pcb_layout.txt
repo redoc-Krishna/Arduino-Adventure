@@ -15,28 +15,28 @@ A. Power & Common GND Bus (tinned copper wire along bottom edge)
 
 B. 1.8" ST7735 SPI TFT Display (8-Pin Female Header, 3.3V Logic)
    - VCC        ---> NodeMCU 3V3
-   - LED (BL)   ---> 220 Ohm Resistor ---> NodeMCU 3V3
+   - LED (BL)   ---> NodeMCU 3V3; add 220-330 Ohm only if no onboard resistor
    - GND        ---> Common GND Bus
    - CS         ---> NodeMCU D4 (GPIO2)  [Hardware SPI CS]
-   - RST        ---> NodeMCU RST         [TFT_RST = -1]
+   - RST        ---> NodeMCU 3V3         [TFT_RST = -1; software reset]
    - DC (A0)    ---> NodeMCU D0 (GPIO16)
    - SDA (MOSI) ---> NodeMCU D7 (GPIO13) [Hardware SPI MOSI]
    - SCK (CLK)  ---> NodeMCU D5 (GPIO14) [Hardware SPI SCK]
 
-C. Three-Pin Buzzer Module & 4-Pin Course Terminal
+C. Three-Pin Buzzer Module & 3-Pin Course Terminal (optional)
    - Buzzer SIG/input -> NodeMCU D8 (GPIO15)
    - Buzzer VCC -> module-rated supply | GND -> Common GND Bus
    - A Pad      ---> NodeMCU D1 (GPIO5)
    - Wire Track ---> NodeMCU D2 (GPIO4)
    - B Pad      ---> NodeMCU D6 (GPIO12) [Alternate lap endpoint]
-   - Wand Loop  ---> Common GND Bus
+   - Wand Loop  ---> Common GND Bus (direct; no terminal)
 
    - Touch A and lift to start A->B. Re-touch the endpoint where a lap stopped
      to reset to 03:00 and arm the reverse lap; lift to begin.
 
 2. SAFETY CHECKS
 ----------------
-- RX (GPIO3) is completely unused on this TFT Zero PCB build!
+- No external lead is connected to RX (GPIO3), so USB flashing needs no rewiring.
 - Verify continuity (no short VIN/GND or 3V3/GND) before inserting NodeMCU.
 - USB Upload: turn 5V switch OFF and unplug NodeMCU/VIN before connecting USB.
 ================================================================================

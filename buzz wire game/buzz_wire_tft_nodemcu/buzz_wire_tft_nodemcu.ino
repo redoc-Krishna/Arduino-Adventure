@@ -9,9 +9,9 @@
  *
  * 1.8" ST7735 SPI TFT Display (3.3V Logic, Hardware SPI, no external LEDs needed):
  *   VCC -> 3V3 | LED -> 220 Ohm -> 3V3 | GND -> Common GND Bus
- *   CS  -> D4 (GPIO2) | RST -> NodeMCU RST (-1) | DC -> D0 (GPIO16)
+ *   CS  -> D4 (GPIO2) | RST -> 3V3 (-1; software reset) | DC -> D0 (GPIO16)
  *   SDA -> D7 (GPIO13) [SPI MOSI] | SCK -> D5 (GPIO14) [SPI SCK]
- *   (RX/GPIO3 is completely free — no unplugging needed for USB flashing!)
+ *   (No external RX/GPIO3 lead is needed for USB flashing.)
  *
  * Output: 3-pin buzzer module SIG/input -> D8 (GPIO15)
  * Libraries: Adafruit GFX Library + Adafruit ST7735 and ST7789 Library
@@ -23,7 +23,7 @@
 #include <Adafruit_ST7735.h>
 
 const uint8_t A_PIN = 5, B_PIN = 12, TRACK_PIN = 4, BUZZER = 15;
-const int8_t  TFT_CS = 2, TFT_DC = 16, TFT_RST = -1; // CS->D4, DC->D0, RST->NodeMCU RST
+const int8_t  TFT_CS = 2, TFT_DC = 16, TFT_RST = -1; // CS->D4, DC->D0; TFT RST held at 3V3
 
 Adafruit_ST7735 tft = Adafruit_ST7735(TFT_CS, TFT_DC, TFT_RST);
 
@@ -218,7 +218,7 @@ void drawLeaderboard() {
   for (uint8_t i = 0; i < 3; i++) {
     tft.setCursor(42 + i * 40, 104);
     if (bestTimes[i] >= 999999) tft.print("--");
-    else tft.printf("%.2f", bestTimes[i] / 1000.0);
+    else tft.printf("%lu.%02lu", (unsigned long)(bestTimes[i] / 1000UL), (unsigned long)(bestTimes[i] % 1000UL / 10UL));
   }
   tft.setTextColor(0x7BEF, ST77XX_BLACK);
   tft.setCursor(6, 117); tft.print("Touch A/B & lift!");
@@ -230,7 +230,7 @@ void saveScore(uint32_t ms) {
       for (int j = 2; j > i; j--) bestTimes[j] = bestTimes[j - 1];
       bestTimes[i] = ms;
       EEPROM.write(0, 0xB2); EEPROM.put(4, bestTimes); EEPROM.commit();
-      Serial.printf("NEW HIGH SCORE #%d: %.2fs!\n", i + 1, ms / 1000.0);
+      Serial.printf("NEW HIGH SCORE #%d: %lu.%02lus!\n", i + 1, (unsigned long)(ms / 1000UL), (unsigned long)(ms % 1000UL / 10UL));
       break;
     }
   }
@@ -379,7 +379,7 @@ void loop() {
       saveScore(finalMs);
       drawStatusBanner(startAtA ? "A STOPPED - TOUCH A" : "B STOPPED - TOUCH B", ST77XX_GREEN, ST77XX_BLACK);
       drawLeaderboard();
-      Serial.printf("FINISHED in %.2fs!\n", finalMs / 1000.0);
+      Serial.printf("FINISHED in %lu.%02lus!\n", (unsigned long)(finalMs / 1000UL), (unsigned long)(finalMs % 1000UL / 10UL));
       winStep = 1;
       winAt = now + 140;
       beep(WIN_NOTES[0], 120);
