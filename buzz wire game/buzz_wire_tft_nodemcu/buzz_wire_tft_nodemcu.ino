@@ -9,7 +9,6 @@
  */
 
 #include <SPI.h>
-#include <EEPROM.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7735.h>
 
@@ -150,7 +149,6 @@ void saveScore(uint32_t ms) {
     if (ms < bestTimes[i]) {
       for (int j = 2; j > i; j--) bestTimes[j] = bestTimes[j - 1];
       bestTimes[i] = ms;
-      EEPROM.write(0, 0xB2); EEPROM.put(4, bestTimes); EEPROM.commit();
       Serial.printf("NEW HIGH SCORE #%d: %lu.%02lus!\n", i + 1, (unsigned long)(ms / 1000UL), (unsigned long)(ms % 1000UL / 10UL));
       break;
     }
@@ -170,12 +168,6 @@ void setup() {
   tft.setTextColor(ST77XX_WHITE, ST77XX_BLUE); tft.setTextSize(1);
   tft.setCursor(16, 7); tft.print("BUZZ WIRE GAME (TFT)");
   tft.setTextColor(ST77XX_WHITE, ST77XX_BLACK); tft.setCursor(8, 66); tft.print("LIVES:");
-
-  EEPROM.begin(32);
-  if (EEPROM.read(0) == 0xB2) {
-    EEPROM.get(4, bestTimes);
-    for (uint8_t i = 0; i < 3; i++) if (bestTimes[i] == 0 || bestTimes[i] > TOTAL_MS) bestTimes[i] = 999999;
-  }
 
   drawTimeMs(TOTAL_MS, true);
   drawAllHearts(3);
