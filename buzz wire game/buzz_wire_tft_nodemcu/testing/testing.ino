@@ -3,7 +3,7 @@
  *
  * 1.8" ST7735 TFT (Software SPI, 3.3V):
  *   VCC -> 3V3 | LED -> 330R/220R -> 3V3 | GND -> GND
- *   CS  -> D4 (GPIO2) | RST -> 3V3 (-1; software reset) | DC -> D2 (GPIO4)
+ *   CS  -> D4 (GPIO2) | RST -> NodeMCU RST (-1) | DC -> D2 (GPIO4)
  *   SDA -> D7 (GPIO13) | SCK -> D5 (GPIO14)
  *
  * 3-Pin Buzzer Module:

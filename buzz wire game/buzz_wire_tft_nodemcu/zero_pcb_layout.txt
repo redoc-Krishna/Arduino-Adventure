@@ -18,7 +18,7 @@ B. 1.8" ST7735 SPI TFT Display (8-Pin Female Header, 3.3V Logic)
    - LED (BL)   ---> NodeMCU 3V3; add 220-330 Ohm only if no onboard resistor
    - GND        ---> Common GND Bus
    - CS         ---> NodeMCU D4 (GPIO2)  [Hardware SPI CS]
-   - RST        ---> NodeMCU 3V3         [TFT_RST = -1; software reset]
+   - RST        ---> NodeMCU RST         [TFT_RST = -1; shared reset]
    - DC (A0)    ---> NodeMCU D0 (GPIO16)
    - SDA (MOSI) ---> NodeMCU D7 (GPIO13) [Hardware SPI MOSI]
    - SCK (CLK)  ---> NodeMCU D5 (GPIO14) [Hardware SPI SCK]

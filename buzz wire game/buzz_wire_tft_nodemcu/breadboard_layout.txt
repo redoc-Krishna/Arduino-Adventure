@@ -20,7 +20,7 @@ CONNECTIONS - BUZZ WIRE GAME (1.8" TFT BREADBOARD BUILD)
 - LED (BL)   -> NodeMCU 3V3; add 220-330 Ohm only if no onboard resistor
 - GND        -> Breadboard (-) GND rail
 - CS         -> NodeMCU D4 (GPIO2)
-- RST        -> NodeMCU 3V3 (software reset; saves a reset wire)
+- RST        -> NodeMCU RST
 - DC (A0)    -> NodeMCU D0 (GPIO16)
 - SDA (MOSI) -> NodeMCU D7 (GPIO13)
 - SCK (CLK)  -> NodeMCU D5 (GPIO14)

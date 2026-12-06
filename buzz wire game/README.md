@@ -32,7 +32,7 @@ The test sketch plays one 1500 Hz, 120 ms beep on startup.
 
 ## Hardware notes
 - Use the **3-pin buzzer module**. Connect its signal/input to NodeMCU `D8` (`GPIO15`) in the game build or `D0` (`GPIO16`) in the jumper test; connect `VCC` to the module-rated supply and `GND` to common ground.
-- The TFT uses 3.3 V logic. Add a 220–330 Ω LED backlight resistor only if the display board lacks one; connect RST to 3V3 because the sketch performs a software reset. Install the Adafruit GFX and Adafruit ST7735/ST7789 libraries.
+- The TFT uses 3.3 V logic. Connect RST to NodeMCU RST so both reset together; add a 220–330 Ω LED backlight resistor only if the display board lacks one. Install the Adafruit GFX and Adafruit ST7735/ST7789 libraries.
 - If using a screw terminal for the course, use a 3-pin terminal for A, track, and B. Connect the wand loop directly to common GND.
 - In both builds, A is `D1` (`GPIO5`) and B is `D6` (`GPIO12`). The jumper test buzzer uses `D0` (`GPIO16`); unplug the `RX` track lead while uploading over USB.
 - Switch off the 5 V supply and disconnect `VIN` before USB upload.

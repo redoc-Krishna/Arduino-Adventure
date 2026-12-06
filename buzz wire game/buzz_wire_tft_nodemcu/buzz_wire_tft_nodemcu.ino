@@ -9,7 +9,7 @@
  *
  * 1.8" ST7735 SPI TFT Display (3.3V Logic, Hardware SPI, no external LEDs needed):
  *   VCC -> 3V3 | LED -> 220 Ohm -> 3V3 | GND -> Common GND Bus
- *   CS  -> D4 (GPIO2) | RST -> 3V3 (-1; software reset) | DC -> D0 (GPIO16)
+ *   CS  -> D4 (GPIO2) | RST -> NodeMCU RST (-1) | DC -> D0 (GPIO16)
  *   SDA -> D7 (GPIO13) [SPI MOSI] | SCK -> D5 (GPIO14) [SPI SCK]
  *   (No external RX/GPIO3 lead is needed for USB flashing.)
  *
@@ -23,7 +23,7 @@
 #include <Adafruit_ST7735.h>
 
 const uint8_t A_PIN = 5, B_PIN = 12, TRACK_PIN = 4, BUZZER = 15;
-const int8_t  TFT_CS = 2, TFT_DC = 16, TFT_RST = -1; // CS->D4, DC->D0; TFT RST held at 3V3
+const int8_t  TFT_CS = 2, TFT_DC = 16, TFT_RST = -1; // CS->D4, DC->D0; reset shared with NodeMCU
 
 Adafruit_ST7735 tft = Adafruit_ST7735(TFT_CS, TFT_DC, TFT_RST);
 
