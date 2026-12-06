@@ -133,11 +133,12 @@ void drawBanner(const char *msg, uint16_t bg, uint16_t fg) {
 void drawLeaderboard() {
   tft.fillRect(0, 102, 160, 26, ST77XX_BLACK);
   tft.setTextSize(1); tft.setTextColor(ST77XX_YELLOW, ST77XX_BLACK);
-  tft.setCursor(6, 104); tft.print("BEST:");
+  tft.setCursor(8, 102); tft.print("BEST:");
   for (uint8_t i = 0; i < 3; i++) {
-    tft.setCursor(42 + i * 40, 104);
+    tft.setCursor(46, 102 + i * 9);
+    tft.printf("#%u ", (unsigned)(i + 1));
     if (bestTimes[i] >= 999999) tft.print("--");
-    else tft.printf("%lu.%02lu", (unsigned long)(bestTimes[i] / 1000UL), (unsigned long)(bestTimes[i] % 1000UL / 10UL));
+    else tft.printf("%lu.%02lus", (unsigned long)(bestTimes[i] / 1000UL), (unsigned long)(bestTimes[i] % 1000UL / 10UL));
   }
 }
 
