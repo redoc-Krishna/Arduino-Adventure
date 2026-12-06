@@ -9,6 +9,7 @@
  */
 
 #include <SPI.h>
+#include <EEPROM.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7735.h>
 
@@ -139,11 +140,21 @@ void drawLeaderboard() {
   }
 }
 
+struct SaveData { uint32_t sig; uint32_t best[3]; };
+
+uint32_t buildSig() {
+  uint32_t h = 2166136261UL;
+  for (const char *p = __DATE__ " " __TIME__; *p; p++) h = (h ^ (uint8_t)*p) * 16777619UL;
+  return h;
+}
+
 void saveScore(uint32_t ms) {
   for (uint8_t i = 0; i < 3; i++) {
     if (ms < bestTimes[i]) {
       for (int j = 2; j > i; j--) bestTimes[j] = bestTimes[j - 1];
       bestTimes[i] = ms;
+      SaveData d = {buildSig(), {bestTimes[0], bestTimes[1], bestTimes[2]}};
+      EEPROM.put(0, d); EEPROM.commit();
       Serial.printf("NEW TOP-3 #%d: %lu.%02lus\n", i + 1, (unsigned long)(ms / 1000UL), (unsigned long)(ms % 1000UL / 10UL));
       break;
     }
@@ -159,6 +170,15 @@ void endRun(State next, const char *msg, uint16_t bg, uint16_t fg) {
 void setup() {
   Serial.begin(115200);
   pinMode(BUZZER, OUTPUT); digitalWrite(BUZZER, HIGH);
+
+  EEPROM.begin(sizeof(SaveData));
+  SaveData d; EEPROM.get(0, d);
+  uint32_t sig = buildSig();
+  if (d.sig == sig) memcpy(bestTimes, d.best, sizeof(bestTimes));
+  else {
+    d.sig = sig; memcpy(d.best, bestTimes, sizeof(bestTimes));
+    EEPROM.put(0, d); EEPROM.commit();
+  }
 
   tft.initR(INITR_BLACKTAB); tft.setSPISpeed(16000000); tft.setRotation(1);
   // Claim D6 (GPIO12) after tft.initR() so Hardware SPI MISO doesn't override INPUT_PULLUP
@@ -240,7 +260,8 @@ void loop() {
     }
     char msg[24];
     snprintf(msg, sizeof(msg), "WARNING: %u HEART%s LEFT!", (unsigned)lives, lives == 1 ? "" : "S");
-    drawBanner(msg, ST77XX_RED, ST77XX_WHITE);
+    uint16_t bg = (lives >= 3) ? ST77XX_YELLOW : (lives == 2 ? ST77XX_ORANGE : ST77XX_RED);
+    drawBanner(msg, bg, lives == 1 ? ST77XX_WHITE : ST77XX_BLACK);
   } else if (hitBeeping && !padTrk.low && now - lastHitMs >= 100UL) {
     stopBeep();
   }
