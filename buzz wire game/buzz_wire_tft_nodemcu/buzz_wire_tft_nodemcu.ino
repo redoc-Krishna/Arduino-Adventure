@@ -171,7 +171,6 @@ void setup() {
 
   drawTimeMs(TOTAL_MS, true);
   drawAllHearts(3);
-  drawBanner("TOUCH A TO START", ST77XX_BLUE, ST77XX_WHITE);
   drawLeaderboard();
   Serial.println("\n--- BUZZ WIRE (1.8\" TFT) READY --- Touch A & lift!");
 }
