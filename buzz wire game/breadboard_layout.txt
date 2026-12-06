@@ -1,34 +1,31 @@
-CONNECTIONS - BUZZ WIRE GAME (1.8" TFT BREADBOARD BUILD)
-==========================================================
+CONNECTIONS - BUZZ WIRE GAME (1.8" TFT BREADBOARD / DIRECT BUILD)
+==================================================================
+Note: NodeMCU already exposes 3x 3V3 and 4x GND pins, so a breadboard is
+optional—you can plug F-F jumpers directly onto the NodeMCU headers.
 
 1. POWER & COMMON GROUND
 ------------------------
-- NodeMCU GND        -> Breadboard (-) GND rail
-- 5V Adapter (+)     -> ON/OFF Switch -> NodeMCU VIN (5V)
-- 5V Adapter (-)     -> Breadboard (-) GND rail
+- USB Power (Minimal): Plug Micro-USB into NodeMCU; connect Wand to any GND pin.
+- Standalone 5V Rail:  5V(+) -> SPST Switch -> VIN | 5V(-) & NodeMCU GND -> (-) rail.
 
 2. BUZZ WIRE COURSE & WAND (INPUT_PULLUP, ALTERNATING A/B LAPS)
 -----------------------------------------------------------------
-- Handheld Wand Loop -> Breadboard (-) GND rail
+- Handheld Wand Loop -> Common GND
 - A Copper Pad       -> NodeMCU D1 (GPIO5)
 - Curved Wire Track  -> NodeMCU D2 (GPIO4)
-- B Copper Pad       -> NodeMCU RX (GPIO3)  [Avoids D6 SPI MISO conflict]
+- B Copper Pad       -> NodeMCU D6 (GPIO12) [Reclaimed after tft.initR(), USB-safe]
 
 3. 1.8" ST7735 SPI TFT DISPLAY (3.3V Logic)
 -------------------------------------------
 - VCC        -> NodeMCU 3V3
 - LED (BL)   -> NodeMCU 3V3 (add 220/330 Ohm only if no onboard resistor)
-- GND        -> Breadboard (-) GND rail
-- CS         -> NodeMCU D4 (GPIO2)
+- GND        -> Common GND
+- CS         -> NodeMCU D3 (GPIO0)
 - RST        -> NodeMCU RST
-- DC (A0)    -> NodeMCU D0 (GPIO16)
+- AO/A0 (DC) -> NodeMCU D0 (GPIO16)
 - SDA (MOSI) -> NodeMCU D7 (GPIO13)
 - SCK (CLK)  -> NodeMCU D5 (GPIO14)
 
 4. MH-FMD 3-PIN ACTIVE-LOW BUZZER
 ---------------------------------
-- VCC -> NodeMCU 3V3 | GND -> Breadboard (-) GND rail | I/O -> NodeMCU D3 (GPIO0)
-
-5. USB FLASHING SAFETY
-----------------------
-- Flip 5V ON/OFF switch OFF, disconnect VIN, and ensure B pad (RX) is not touching GND.
+- VCC -> NodeMCU 3V3 | GND -> Common GND | I/O -> NodeMCU D4 (GPIO2) [Silent on upload]

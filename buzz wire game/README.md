@@ -3,7 +3,7 @@
 A 3-minute countdown Buzz Wire skill game with **3 pixel-art hearts** (Infinity War Blip dust dispersion on hit), **alternating A/B lap endpoints**, **MH-FMD 3-pin active-LOW buzzer cues**, and an **EEPROM Top-3 leaderboard**.
 
 ## Project Files
-- Sketch: [`buzz_wire_tft_nodemcu.ino`](buzz_wire_tft_nodemcu.ino)
+- Sketch: [`buzz_wire_tft_nodemcu.ino`](buzz_wire_tft_nodemcu/buzz_wire_tft_nodemcu.ino)
 - Parts List: [`components_required.txt`](components_required.txt)
 - Breadboard Wiring & Diagram: [`breadboard_layout.txt`](breadboard_layout.txt) · [`buzz_wire_tft_breadboard_circuit.png`](buzz_wire_tft_breadboard_circuit.png)
 - Zero PCB Wiring & Diagram: [`zero_pcb_layout.txt`](zero_pcb_layout.txt) · [`buzz_wire_zero_pcb_circuit.png`](buzz_wire_zero_pcb_circuit.png)
@@ -11,18 +11,18 @@ A 3-minute countdown Buzz Wire skill game with **3 pixel-art hearts** (Infinity 
 ## How to Play
 1. Touch endpoint **A** (`D1`) with the grounded wand, then **lift** to start the `03:00.00` countdown.
 2. Guide the wand along the copper track (`D2`). Each touch blips 1 heart; the 3rd touch ends the run.
-3. Reach endpoint **B** (`RX`) to freeze your lap time and save Top-3 records to `EEPROM`.
+3. Reach endpoint **B** (`D6`) to freeze your lap time and save Top-3 records to `EEPROM`.
 4. Touch **B** again (after lifting) to reset to `03:00.00` and arm the reverse lap (`B → A`). Endpoints alternate (`A ↔ B`) each lap.
 
-## Buzzer Cues (MH-FMD 3-Pin Active-LOW on `D3`)
+## Buzzer Cues (MH-FMD 3-Pin Active-LOW on `D4`)
 - **Arm:** `80 ms` | **Start:** `120 ms` | **Wire Hit:** `180 ms` | **Game Over / Timeout:** `600 ms`
 - **Countdown Warnings:** `2:00` (`60 ms` × 2), `1:00` (`120 ms` × 2), `0:30` (`70 ms` × 3)
 - **Win:** `90 ms` × 4 celebratory pulses
 
 ## Hardware & Flashing Notes
-- **`B` Pad on `RX (GPIO3)`:** Moved off `D6 (GPIO12)` because `SPI.begin()` claims `D6` as Hardware SPI `MISO`. Keep `B` pad clear of `GND` (or unplug `RX`) during USB upload.
-- **MH-FMD Buzzer on `D3 (GPIO0)`:** Moved off `D8 (GPIO15)` so the active-LOW PNP input keeps `D3` safely `HIGH` during boot/USB upload.
-- **TFT (`3.3V` logic):** `CS → D4`, `AO/A0 (DC) → D0`, `RST → RST`, `SDA → D7`, `SCK → D5`, `VCC → 3V3`, `LED → 3V3` (add `220/330 Ω` only if your TFT lacks an onboard backlight resistor). Install **Adafruit GFX Library** + **Adafruit ST7735 and ST7789 Library**.
+- **`B` Pad on `D6 (GPIO12)`:** Reclaimed safely after `tft.initR()` so `RX`/`TX` remain free for USB serial and pads never interfere with flashing or USB power.
+- **Buzzer on `D4 (GPIO2)` & `TFT CS` on `D3 (GPIO0)`:** Keeps the buzzer silent during USB uploads and flashes the onboard NodeMCU LED in sync with each beep.
+- **TFT (`3.3V` logic):** `CS → D3`, `AO/A0 (DC) → D0`, `RST → RST`, `SDA → D7`, `SCK → D5`, `VCC → 3V3`, `LED → 3V3` (add `220/330 Ω` only if your TFT lacks an onboard backlight resistor). Install **Adafruit GFX Library** + **Adafruit ST7735 and ST7789 Library**.
 
 ## Circuit Diagrams
 ![TFT Breadboard Circuit](buzz_wire_tft_breadboard_circuit.png)
