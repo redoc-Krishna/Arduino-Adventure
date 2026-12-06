@@ -23,8 +23,9 @@ struct Pad { uint8_t pin; bool low, pend; unsigned long t; };
 Pad padA = {A_PIN, false, false, 0}, padB = {B_PIN, false, false, 0}, padTrk = {TRACK_PIN, false, false, 0};
 
 struct Warn { uint32_t ms; const char *txt; uint16_t bg, fg, on, gap; uint8_t cnt; };
-const Warn WARNS[3] = {
+const Warn WARNS[4] = {
   {120000UL, "WARNING: 2 MIN LEFT!", ST77XX_YELLOW, ST77XX_BLACK,  60, 60, 2},
+  { 90000UL, "WARNING: 1:30 LEFT!",  ST77XX_YELLOW, ST77XX_BLACK,  90, 70, 2},
   { 60000UL, "WARNING: 1 MIN LEFT!", ST77XX_ORANGE, ST77XX_BLACK, 120, 80, 2},
   { 30000UL, "WARNING: 30s LEFT!",   ST77XX_RED,    ST77XX_WHITE,  70, 50, 3}
 };
@@ -130,7 +131,7 @@ void drawLeaderboard() {
   tft.fillRect(0, 100, 160, 28, ST77XX_BLACK);
   tft.setTextSize(1); tft.setTextColor(ST77XX_YELLOW, ST77XX_BLACK);
   tft.setCursor(8, 100); tft.print("BEST:");
-  for (uint8_t i = 0; i < 3; i++) {
+  for (uint8_t i = 0; i < 4; i++) {
     tft.setCursor(46, 100 + i * 9);
     tft.printf("#%u ", (unsigned)(i + 1));
     if (bestTimes[i] >= 999999) tft.print("--");
@@ -139,7 +140,7 @@ void drawLeaderboard() {
 }
 
 void saveScore(uint32_t ms) {
-  for (uint8_t i = 0; i < 3; i++) {
+  for (uint8_t i = 0; i < 4; i++) {
     if (ms < bestTimes[i]) {
       for (int j = 2; j > i; j--) bestTimes[j] = bestTimes[j - 1];
       bestTimes[i] = ms;
@@ -166,13 +167,13 @@ void setup() {
   tft.fillScreen(ST77XX_BLACK);
   tft.fillRect(0, 0, 160, 22, ST77XX_BLUE);
   tft.setTextColor(ST77XX_WHITE, ST77XX_BLUE); tft.setTextSize(1);
-  tft.setCursor(20, 7); tft.print("BUZZ WIRE GAME (TFT)");
+  tft.setCursor(20, 7); tft.print("BUZZ WIRE GAME");
   tft.setTextColor(ST77XX_WHITE, ST77XX_BLACK); tft.setCursor(8, 66); tft.print("LIVES:");
 
   drawTimeMs(TOTAL_MS, true);
   drawAllHearts(3);
   drawLeaderboard();
-  Serial.println("\n--- BUZZ WIRE (1.8\" TFT) READY ---");
+  Serial.println("\n--- BUZZ WIRE GAME READY ---");
 }
 
 void loop() {
@@ -190,7 +191,7 @@ void loop() {
       startAtA = padA.low;
       waitRelease = true;
       drawAllHearts(3); drawTimeMs(TOTAL_MS, true);
-      drawBanner(startAtA ? "A READY - LIFT TO GO" : "B READY - LIFT TO GO", ST77XX_YELLOW, ST77XX_BLACK);
+      drawBanner("READY - LIFT TO START", ST77XX_YELLOW, ST77XX_BLACK);
       tft.fillRect(0, 100, 160, 28, ST77XX_BLACK);
       state = ARMED;
       startBeep(80, 1, 0, now);
@@ -213,14 +214,14 @@ void loop() {
   unsigned long elapsed = now - startMs;
   if (elapsed >= TOTAL_MS) {
     drawTimeMs(0, true);
-    endRun(GAME_OVER, "TIME UP! TOUCH A OR B", ST77XX_RED, ST77XX_WHITE);
+    endRun(GAME_OVER, "TIME UP! TOUCH TO RESET", ST77XX_RED, ST77XX_WHITE);
     startBeep(600, 1, 0, now);
     return;
   }
 
   uint32_t remMs = TOTAL_MS - elapsed;
   if (now - lastDispMs >= 40UL) { lastDispMs = now; drawTimeMs(remMs, false); }
-  for (uint8_t i = 0; i < 3; i++) {
+  for (uint8_t i = 0; i < 4; i++) {
     if (!(warnMask & (1U << i)) && remMs <= WARNS[i].ms) {
       warnMask |= (1U << i);
       drawBanner(WARNS[i].txt, WARNS[i].bg, WARNS[i].fg);
@@ -236,7 +237,7 @@ void loop() {
     hitBeeping = (lives > 0);
     startBeep(lives ? 520 : 600, 1, 0, now);
     if (lives == 0) {
-      endRun(GAME_OVER, "GAME OVER - TOUCH A/B", ST77XX_RED, ST77XX_WHITE);
+      endRun(GAME_OVER, "GAME OVER - TOUCH RESET", ST77XX_RED, ST77XX_WHITE);
       return;
     }
   } else if (hitBeeping && !padTrk.low && now - lastHitMs >= 100UL) {
@@ -244,7 +245,7 @@ void loop() {
   }
 
   if (sp.low && elapsed >= 3000UL) {
-    endRun(GAME_OVER, startAtA ? "RESET AT A - LIFT RING" : "RESET AT B - LIFT RING", ST77XX_RED, ST77XX_WHITE);
+    endRun(GAME_OVER, "RESET - LIFT RING", ST77XX_RED, ST77XX_WHITE);
     startBeep(600, 1, 0, now);
     return;
   }
@@ -252,7 +253,7 @@ void loop() {
   if (tp.low) {
     uint32_t finalMs = now - startMs;
     drawTimeMs(finalMs, true); saveScore(finalMs);
-    endRun(WIN, "WIN! LIFT & TOUCH A/B", ST77XX_GREEN, ST77XX_BLACK);
+    endRun(WIN, "YOU WIN! LIFT & RESET", ST77XX_GREEN, ST77XX_BLACK);
     startBeep(90, 4, 50, now);
   }
 }
