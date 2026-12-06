@@ -12,12 +12,12 @@ CONNECTIONS - BUZZ WIRE GAME (1.8" TFT BREADBOARD BUILD)
 - Handheld Wand Loop -> Breadboard (-) GND rail
 - A Copper Pad       -> NodeMCU D1 (GPIO5)
 - Curved Wire Track  -> NodeMCU D2 (GPIO4)
-- B Copper Pad       -> NodeMCU D6 (GPIO12) [Laps alternate A->B, then B->A]
+- B Copper Pad       -> NodeMCU RX (GPIO3)  [Avoids D6 SPI MISO conflict]
 
-3. 1.8" ST7735 SPI TFT DISPLAY (8x F-M Jumpers, 3.3V Logic)
------------------------------------------------------------
+3. 1.8" ST7735 SPI TFT DISPLAY (3.3V Logic)
+-------------------------------------------
 - VCC        -> NodeMCU 3V3
-- LED (BL)   -> NodeMCU 3V3; add 220-330 Ohm only if no onboard resistor
+- LED (BL)   -> NodeMCU 3V3 (add 220/330 Ohm only if no onboard resistor)
 - GND        -> Breadboard (-) GND rail
 - CS         -> NodeMCU D4 (GPIO2)
 - RST        -> NodeMCU RST
@@ -25,11 +25,10 @@ CONNECTIONS - BUZZ WIRE GAME (1.8" TFT BREADBOARD BUILD)
 - SDA (MOSI) -> NodeMCU D7 (GPIO13)
 - SCK (CLK)  -> NodeMCU D5 (GPIO14)
 
-4. THREE-PIN BUZZER MODULE
---------------------------
-- SIG/input -> NodeMCU D8 (GPIO15)
-- VCC -> module-rated supply | GND -> Breadboard (-) GND rail
+4. MH-FMD 3-PIN ACTIVE-LOW BUZZER
+---------------------------------
+- VCC -> NodeMCU 3V3 | GND -> Breadboard (-) GND rail | I/O -> NodeMCU D3 (GPIO0)
 
 5. USB FLASHING SAFETY
 ----------------------
-- Flip 5V ON/OFF switch OFF and disconnect VIN before USB upload (RX is free).
+- Flip 5V ON/OFF switch OFF, disconnect VIN, and ensure B pad (RX) is not touching GND.
