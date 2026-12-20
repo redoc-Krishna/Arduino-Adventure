@@ -5,8 +5,8 @@ optional—you can plug F-F jumpers directly onto the NodeMCU headers.
 
 1. POWER & COMMON GROUND
 ------------------------
-- USB Power (Minimal): Plug Micro-USB into NodeMCU; connect Wand to any GND pin.
-- Standalone 5V Rail:  5V(+) -> SPST Switch -> VIN | 5V(-) & NodeMCU GND -> (-) rail.
+- Power Source: Micro-USB (5V USB / power bank) into NodeMCU (no external 5V adapter).
+- TFT & Buzzer take 3V3 and GND directly from the NodeMCU; connect Wand to any GND pin.
 
 2. BUZZ WIRE COURSE & WAND (INPUT_PULLUP, ALTERNATING A/B LAPS)
 -----------------------------------------------------------------

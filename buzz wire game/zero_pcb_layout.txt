@@ -8,9 +8,9 @@ Display: 1.8" ST7735 SPI TFT Display (128x160, 8-pin female header)
 1. POINT-TO-POINT SOLDERING MAP
 -------------------------------
 A. Power & Common GND Bus (tinned copper wire along bottom edge)
-   - 5V Adapter (-)  ---> Common GND Bus
+   - Power Source    ---> Micro-USB (5V USB / power bank) into NodeMCU (no external 5V adapter)
    - NodeMCU GND     ---> Common GND Bus
-   - 5V Adapter (+)  ---> SPST ON/OFF Switch ---> NodeMCU VIN (5V)
+   - TFT & Buzzer    ---> 3V3 & Common GND Bus (powered from NodeMCU)
 
 B. 1.8" ST7735 SPI TFT Display (8-Pin Female Header, 3.3V Logic)
    - VCC        ---> NodeMCU 3V3
@@ -31,6 +31,6 @@ C. MH-FMD 3-Pin Active-LOW Buzzer & Direct Course Pads
 
 2. SAFETY CHECKS
 ----------------
-- Verify continuity (no short VIN/GND or 3V3/GND) before inserting NodeMCU.
-- USB Upload: turn 5V switch OFF before plugging USB (pads & buzzer can stay connected).
+- Verify continuity (no short 3V3/GND) before inserting NodeMCU.
+- USB Upload: pads & buzzer can stay connected while powering/uploading over Micro-USB.
 ================================================================================

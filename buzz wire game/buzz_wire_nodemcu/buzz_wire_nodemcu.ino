@@ -10,6 +10,7 @@
 
 #include <SPI.h>
 #include <EEPROM.h>
+#include <ESP8266WiFi.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7735.h>
 
@@ -170,6 +171,13 @@ void endRun(State next, const char *msg, uint16_t bg, uint16_t fg) {
 void setup() {
   Serial.begin(115200);
   pinMode(BUZZER, OUTPUT); digitalWrite(BUZZER, HIGH);
+
+  // Keep Wi-Fi radio active (hidden AP, 0 clients, no flash writes) to prevent power bank auto-shutoff
+  WiFi.persistent(false);
+  WiFi.mode(WIFI_AP);
+  WiFi.setSleepMode(WIFI_NONE_SLEEP);
+  WiFi.setOutputPower(20.5f);
+  WiFi.softAP("BuzzWire", "buzzwire1", 1, 1, 0, 100);
 
   EEPROM.begin(sizeof(SaveData));
   SaveData d; EEPROM.get(0, d);
