@@ -23,6 +23,8 @@ A 3-minute countdown Buzz Wire skill game with **5 pixel-art hearts** (Infinity 
 ## Hardware & Flashing Notes
 - **`B` Pad on `D6 (GPIO12)`:** Reclaimed safely after `tft.initR()` so `RX`/`TX` remain free for USB serial and pads never interfere with flashing or USB power.
 - **Buzzer on `D4 (GPIO2)` & `TFT CS` on `D3 (GPIO0)`:** Keeps the buzzer silent during USB uploads and flashes the onboard NodeMCU LED in sync with each beep.
+- **Power (No External 5V Adapter):** Power the NodeMCU directly over **Micro-USB** (USB port or power bank); the TFT and buzzer draw `3V3`/`GND` from the NodeMCU.
+- **Power-Bank Keep-Alive:** Core `3.x` turns Wi-Fi off at boot, dropping total draw below power-bank auto-shutoff thresholds. The sketch keeps a hidden, zero-client, non-persistent AP awake (`WIFI_NONE_SLEEP`, `20.5 dBm`, `100 ms` beacons) so power banks stay on with zero wiring changes.
 - **TFT (`3.3V` logic):** `CS → D3`, `AO/A0 (DC) → D0`, `RST → RST`, `SDA → D7`, `SCK → D5`, `VCC → 3V3`, `LED → 220/330 Ω → 3V3` (skip external resistor only if your TFT module already has an onboard backlight resistor). Install **Adafruit GFX Library** + **Adafruit ST7735 and ST7789 Library**.
 
 ## Circuit Diagrams
